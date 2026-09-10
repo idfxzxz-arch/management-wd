@@ -122,7 +122,13 @@ export function AppDataProvider({ children }) {
     }
 
     function scopedByDivision(items, user) {
-      return items;
+      if (!Array.isArray(items)) return [];
+      if (!user || ["Owner", "Wakil Owner", "Developer", "HRD"].includes(user.role) || user.divisionId === "all") {
+        return items;
+      }
+      return items.filter(
+        (item) => String(item.divisionId) === String(user.divisionId) || item.divisionId === "all"
+      );
     }
 
     return { ...data, loading, error, reload: loadData, divisionName, employeeName, scopedByDivision };

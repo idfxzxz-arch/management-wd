@@ -2,9 +2,11 @@ import {
   Bell,
   BriefcaseBusiness,
   Building2,
+  Calendar,
   ChevronRight,
   FileText,
   Megaphone,
+  Sparkles,
   UserCheck,
   UserX,
   Users,
@@ -36,138 +38,161 @@ export default function HrdDashboard() {
   const activeRate = employees.length ? Math.round((activeEmployees.length / employees.length) * 100) : 0;
   const internRate = activeEmployees.length ? Math.round((interns.length / activeEmployees.length) * 100) : 0;
 
+  const todayStr = new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date());
+
   return (
     <div className="space-y-6">
-      {loading && <div className="surface-panel p-4 text-sm text-slate-500">Memuat data...</div>}
-      {error && <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-700">{error}</div>}
+      {loading && (
+        <div className="flex items-center gap-3 rounded-2xl border border-blue-100 bg-blue-50/80 p-4 text-sm font-semibold text-blue-700 shadow-sm animate-pulse">
+          <Sparkles size={18} className="animate-spin text-blue-600" />
+          Memuat data HRD...
+        </div>
+      )}
+      {error && <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-700 shadow-sm">{error}</div>}
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-200/70">
-        <div className="grid gap-0 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="p-5 sm:p-6">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-navy-700">
-                <Users size={22} />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-navy-700">Dashboard HRD</p>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-950">Halo, {user?.name || "HRD"}</h1>
-              </div>
+      {/* Hero Welcome Banner */}
+      <section className="relative overflow-hidden rounded-3xl border border-slate-800/60 bg-gradient-to-br from-[#0A1628] via-[#0F223D] to-[#143257] p-6 sm:p-8 text-white shadow-xl shadow-slate-900/10">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-blue-500/20 blur-3xl" />
+        <div className="pointer-events-none absolute -left-10 bottom-0 h-48 w-48 rounded-full bg-indigo-500/15 blur-2xl" />
+
+        <div className="relative z-10 grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/20 px-3 py-1 text-xs font-semibold text-blue-300 ring-1 ring-blue-400/30 backdrop-blur-md">
+                <Sparkles size={12} /> Dashboard HRD & Kepegawaian
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-slate-300 ring-1 ring-white/15">
+                <Calendar size={12} /> {todayStr}
+              </span>
             </div>
-            <p className="mt-4 max-w-3xl text-sm leading-6 text-slate-500">
-              Pantau data staf, magang, struktur divisi, laporan kerja, dan akses akun lintas divisi dari satu ruang kerja.
+
+            <h1 className="mt-4 text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white">
+              Halo, {user?.name || "HRD"} 👋
+            </h1>
+            <p className="mt-2 max-w-2xl text-xs sm:text-sm leading-relaxed text-slate-300">
+              Pantau seluruh staf, program magang, struktur organisasi divisi, dan rekapitulasi laporan kerja tim dalam satu ruang kerja terpadu.
             </p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <ActionLink icon={Users} label="Data Staf" to="/employees" primary />
-              <ActionLink icon={Megaphone} label="Pengumuman" to="/announcements" />
-              <ActionLink icon={FileText} label="Dokumen HR" to="/documents" />
+
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <Link
+                to="/employees"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-blue-500/30 transition hover:from-blue-600 hover:to-indigo-700 hover:shadow-xl hover:-translate-y-0.5"
+              >
+                <Users size={15} /> Data Staf
+              </Link>
+              <Link
+                to="/announcements"
+                className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-xs font-bold text-white ring-1 ring-white/20 backdrop-blur-md transition hover:bg-white/20 hover:-translate-y-0.5"
+              >
+                <Megaphone size={15} /> Buat Pengumuman
+              </Link>
             </div>
           </div>
-          <div className="border-t border-slate-100 bg-slate-50/80 p-5 lg:border-l lg:border-t-0 sm:p-6">
-            <p className="text-xs font-bold uppercase tracking-wide text-slate-400">Ringkasan Karyawan</p>
-            <div className="mt-4 grid grid-cols-2 gap-3">
-              <Metric label="Aktif" value={`${activeRate}%`} />
-              <Metric label="Magang" value={`${internRate}%`} />
+
+          {/* Quick Composition Stats */}
+          <div className="rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-md shadow-inner lg:min-w-[340px] space-y-4">
+            <p className="text-xs font-bold uppercase tracking-wider text-blue-200">Ringkasan Kepegawaian</p>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-xl border border-white/15 bg-white/10 p-3 text-center">
+                <p className="text-xs text-blue-200">Karyawan Aktif</p>
+                <p className="mt-1 text-2xl font-extrabold text-white">{activeRate}%</p>
+              </div>
+              <div className="rounded-xl border border-white/15 bg-white/10 p-3 text-center">
+                <p className="text-xs text-blue-200">Komposisi Magang</p>
+                <p className="mt-1 text-2xl font-extrabold text-white">{internRate}%</p>
+              </div>
             </div>
-            <div className="mt-5 space-y-3">
-              <Progress label="Karyawan aktif" value={activeRate} />
-              <Progress label="Komposisi magang" value={internRate} />
+            <div className="space-y-2">
+              <Progress label="Tingkat Keaktifan" value={activeRate} />
+              <Progress label="Rasio Magang" value={internRate} />
             </div>
           </div>
         </div>
       </section>
 
+      {/* KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <StatCard title="Staf Aktif" value={activeEmployees.length} icon={UserCheck} tone="green" />
-        <StatCard title="Staff" value={staff.length} icon={Users} tone="blue" />
-        <StatCard title="Magang" value={interns.length} icon={BriefcaseBusiness} tone="purple" />
-        <StatCard title="Kepala Divisi" value={heads.length} icon={Building2} tone="yellow" />
-        <StatCard title="Akun Nonaktif" value={inactiveUsers.length} icon={UserX} tone="red" />
+        <StatCard title="Staf Aktif" value={activeEmployees.length} icon={UserCheck} tone="green" subtitle="Sedang bertugas" />
+        <StatCard title="Staff Tetap" value={staff.length} icon={Users} tone="blue" subtitle="Pegawai reguler" />
+        <StatCard title="Magang" value={interns.length} icon={BriefcaseBusiness} tone="purple" subtitle="Peserta aktif" />
+        <StatCard title="Kepala Divisi" value={heads.length} icon={Building2} tone="yellow" subtitle="Pimpinan unit" />
+        <StatCard title="Akun Nonaktif" value={inactiveUsers.length} icon={UserX} tone="red" subtitle="Perlu evaluasi" />
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_0.8fr]">
-        <section className="space-y-3 min-w-0">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+      {/* Divisions & Reports Grid */}
+      <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+        <section className="rounded-3xl border border-slate-200/90 bg-white shadow-card overflow-hidden">
+          <div className="flex flex-col gap-2 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="section-title font-semibold text-slate-900">Struktur Per Divisi</h2>
-              <p className="mt-1 text-sm text-slate-500">Distribusi staf aktif, staff, dan magang di setiap divisi.</p>
+              <h2 className="text-base font-bold text-slate-900">Struktur & Anggota Per Divisi</h2>
+              <p className="text-xs text-slate-500">Distribusi staf aktif, staff, dan magang di setiap divisi.</p>
             </div>
-            <Link className="inline-flex items-center gap-1 text-sm font-semibold text-navy-700 hover:underline" to="/divisions">
-              Lihat divisi
-              <ChevronRight size={16} />
+            <Link className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline" to="/divisions">
+              Kelola Divisi <ChevronRight size={14} />
             </Link>
           </div>
-          <DataTable
-            rows={divisionRows}
-            columns={[
-              { key: "name", header: "Divisi" },
-              { key: "head", header: "Kepala Divisi" },
-              { key: "activeMembers", header: "Aktif" },
-              { key: "staffCount", header: "Staff" },
-              { key: "internCount", header: "Magang" },
-            ]}
-          />
+          <div className="p-2">
+            <DataTable
+              rows={divisionRows}
+              columns={[
+                { key: "name", header: "Divisi" },
+                { key: "head", header: "Kepala Divisi" },
+                { key: "activeMembers", header: "Aktif" },
+                { key: "staffCount", header: "Staff" },
+                { key: "internCount", header: "Magang" },
+              ]}
+            />
+          </div>
         </section>
 
-        <section className="space-y-3 min-w-0">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <section className="rounded-3xl border border-slate-200/90 bg-white shadow-card overflow-hidden">
+          <div className="flex flex-col gap-2 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="section-title font-semibold text-slate-900">Laporan Terbaru</h2>
-              <p className="mt-1 text-sm text-slate-500">Aktivitas laporan mingguan terbaru dari tim.</p>
+              <h2 className="text-base font-bold text-slate-900">Laporan Kerja Terbaru</h2>
+              <p className="text-xs text-slate-500">Aktivitas laporan mingguan dari tim.</p>
             </div>
-            <Link className="inline-flex items-center gap-1 text-sm font-semibold text-navy-700 hover:underline" to="/reports">
-              Buka laporan
-              <ChevronRight size={16} />
+            <Link className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline" to="/reports">
+              Semua Laporan <ChevronRight size={14} />
             </Link>
           </div>
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-200/60">
-            {recentReports.length ? recentReports.map((report) => (
-              <Link key={report.id} to="/reports" className="block border-b border-slate-100 p-4 transition last:border-b-0 hover:bg-slate-50">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-slate-900">{report.staff}</p>
-                    <p className="mt-1 text-xs text-slate-500">{report.week} - {divisionName(report.divisionId)}</p>
+          <div className="divide-y divide-slate-100 p-3 space-y-2">
+            {recentReports.length ? (
+              recentReports.map((report) => (
+                <Link
+                  key={report.id}
+                  to="/reports"
+                  className="block rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 transition hover:border-blue-200 hover:bg-blue-50/30"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-slate-900">{report.staff}</p>
+                      <p className="mt-0.5 text-[11px] text-slate-500">{report.week} - {divisionName(report.divisionId)}</p>
+                    </div>
+                    <Badge>{report.status}</Badge>
                   </div>
-                  <Badge>{report.status}</Badge>
-                </div>
-                <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600">{report.summary || report.nextPlan || "-"}</p>
-              </Link>
-            )) : (
+                  <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-600 bg-white p-2 rounded-xl border border-slate-100">
+                    {report.summary || report.nextPlan || "-"}
+                  </p>
+                </Link>
+              ))
+            ) : (
               <EmptyState icon={FileText} title="Belum ada laporan" text="Laporan mingguan terbaru akan tampil di sini." />
             )}
           </div>
         </section>
       </div>
 
-      <section className="grid gap-3 sm:grid-cols-3">
-        <QuickLink icon={Users} label="User Management" detail="Kelola akses dan status akun" to="/users" />
-        <QuickLink icon={FileText} label="Dokumen HR" detail="Arsip dokumen perusahaan" to="/documents" />
-        <QuickLink icon={Bell} label="Pengumuman" detail="Kirim informasi ke tim" to="/announcements" />
+      {/* Quick Links Section */}
+      <section className="grid gap-4 sm:grid-cols-3">
+        <QuickLink icon={Users} label="User Management" detail="Kelola akses dan status akun tim" to="/users" />
+        <QuickLink icon={FileText} label="Dokumen HR" detail="Arsip SOP & dokumen legal perusahaan" to="/documents" />
+        <QuickLink icon={Bell} label="Pusat Pengumuman" detail="Publikasi info resmi ke seluruh tim" to="/announcements" />
       </section>
-    </div>
-  );
-}
-
-function ActionLink({ icon: Icon, label, to, primary = false }) {
-  return (
-    <Link
-      to={to}
-      className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition ${
-        primary
-          ? "bg-navy-800 text-white shadow-sm hover:bg-navy-900"
-          : "border border-slate-200 bg-white text-slate-700 hover:border-blue-200 hover:bg-blue-50/70 hover:text-navy-700"
-      }`}
-    >
-      <Icon size={17} />
-      {label}
-    </Link>
-  );
-}
-
-function Metric({ label, value }) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-3">
-      <p className="text-xs font-medium text-slate-500">{label}</p>
-      <p className="mt-1 text-2xl font-bold tracking-tight text-slate-950">{value}</p>
     </div>
   );
 }
@@ -177,12 +202,12 @@ function Progress({ label, value }) {
 
   return (
     <div>
-      <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
-        <span className="font-semibold text-slate-600">{label}</span>
-        <span className="font-bold text-slate-900">{value}%</span>
+      <div className="mb-1 flex items-center justify-between gap-3 text-xs text-blue-100">
+        <span className="font-medium">{label}</span>
+        <span className="font-bold">{value}%</span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-slate-200">
-        <div className="h-full rounded-full bg-navy-700" style={{ width }} />
+      <div className="h-2 overflow-hidden rounded-full bg-white/20">
+        <div className="h-full rounded-full bg-gradient-to-r from-blue-400 to-emerald-400" style={{ width }} />
       </div>
     </div>
   );
@@ -191,29 +216,32 @@ function Progress({ label, value }) {
 function EmptyState({ icon: Icon, title, text }) {
   return (
     <div className="p-8 text-center">
-      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
-        <Icon size={18} />
+      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+        <Icon size={20} />
       </div>
-      <h3 className="mt-3 text-sm font-bold text-slate-900">{title}</h3>
-      <p className="mt-1 text-sm text-slate-500">{text}</p>
+      <h3 className="mt-3 text-xs font-bold text-slate-900">{title}</h3>
+      <p className="mt-0.5 text-xs text-slate-500">{text}</p>
     </div>
   );
 }
 
 function QuickLink({ icon: Icon, label, detail, to }) {
   return (
-    <Link to={to} className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-200/60 transition hover:border-blue-200 hover:bg-blue-50/40">
+    <Link
+      to={to}
+      className="group rounded-3xl border border-slate-200/90 bg-white p-5 shadow-card transition-all hover:border-blue-300 hover:shadow-hover hover:-translate-y-0.5"
+    >
       <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="rounded-lg bg-blue-50 p-2 text-blue-700 transition group-hover:bg-white">
-            <Icon size={18} />
+        <div className="flex min-w-0 items-center gap-3.5">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-500/20 transition group-hover:scale-110">
+            <Icon size={20} />
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-slate-900">{label}</p>
-            <p className="mt-1 text-xs leading-5 text-slate-500">{detail}</p>
+            <p className="truncate text-xs font-bold text-slate-900 group-hover:text-blue-600 transition">{label}</p>
+            <p className="mt-0.5 text-[11px] text-slate-500 truncate">{detail}</p>
           </div>
         </div>
-        <ChevronRight className="mt-1 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-navy-700" size={17} />
+        <ChevronRight className="mt-1 shrink-0 text-slate-400 transition group-hover:translate-x-1 group-hover:text-blue-600" size={17} />
       </div>
     </Link>
   );

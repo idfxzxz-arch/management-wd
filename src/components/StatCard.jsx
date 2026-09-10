@@ -1,26 +1,67 @@
-export default function StatCard({ title, value, icon: Icon, tone = "blue", compact = false }) {
-  const tones = {
-    blue: "bg-blue-50 text-blue-700",
-    green: "bg-emerald-50 text-emerald-700",
-    yellow: "bg-amber-50 text-amber-700",
-    red: "bg-red-50 text-red-700",
-    purple: "bg-violet-50 text-violet-700",
-    slate: "bg-slate-100 text-slate-700",
+export default function StatCard({
+  title,
+  value,
+  icon: Icon,
+  tone = "blue",
+  compact = false,
+  trend = null,
+  subtitle = null,
+}) {
+  const iconTones = {
+    blue: "bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-lg shadow-blue-500/25",
+    green: "bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/25",
+    yellow: "bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-lg shadow-amber-500/25",
+    red: "bg-gradient-to-br from-rose-500 to-red-600 text-white shadow-lg shadow-rose-500/25",
+    purple: "bg-gradient-to-br from-violet-500 to-purple-600 text-white shadow-lg shadow-violet-500/25",
+    cyan: "bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-lg shadow-cyan-500/25",
+    slate: "bg-gradient-to-br from-slate-600 to-slate-800 text-white shadow-lg shadow-slate-600/25",
+  };
+
+  const bgAccents = {
+    blue: "group-hover:border-blue-200 group-hover:bg-gradient-to-br group-hover:from-white group-hover:to-blue-50/30",
+    green: "group-hover:border-emerald-200 group-hover:bg-gradient-to-br group-hover:from-white group-hover:to-emerald-50/30",
+    yellow: "group-hover:border-amber-200 group-hover:bg-gradient-to-br group-hover:from-white group-hover:to-amber-50/30",
+    red: "group-hover:border-rose-200 group-hover:bg-gradient-to-br group-hover:from-white group-hover:to-rose-50/30",
+    purple: "group-hover:border-purple-200 group-hover:bg-gradient-to-br group-hover:from-white group-hover:to-purple-50/30",
+    cyan: "group-hover:border-cyan-200 group-hover:bg-gradient-to-br group-hover:from-white group-hover:to-cyan-50/30",
+    slate: "group-hover:border-slate-300 group-hover:bg-gradient-to-br group-hover:from-white group-hover:to-slate-50/30",
   };
 
   return (
-    <div className={`group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm shadow-slate-200/60 transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-950/5 ${compact ? "min-h-[108px]" : "min-h-[124px]"}`}>
-      <div className="flex h-full items-center justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-sm font-medium leading-5 text-slate-500">{title}</p>
-          <p className={`${compact ? "mt-1.5 text-xl" : "mt-2 text-2xl"} break-words font-bold leading-tight tracking-tight text-slate-950`}>{value}</p>
+    <div
+      className={`group relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-hover ${
+        bgAccents[tone] || ""
+      } ${compact ? "min-h-[110px]" : "min-h-[128px]"}`}
+    >
+      <div className="flex h-full items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{title}</p>
+          <p
+            className={`${
+              compact ? "mt-1.5 text-2xl" : "mt-2 text-3xl"
+            } font-extrabold tracking-tight text-slate-900 leading-none`}
+          >
+            {value}
+          </p>
+          {subtitle && <p className="mt-1.5 text-xs text-slate-400 truncate">{subtitle}</p>}
+          {trend && (
+            <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+              {trend}
+            </div>
+          )}
         </div>
         {Icon && (
-          <div className={`shrink-0 rounded-xl p-3 transition group-hover:scale-105 ${tones[tone]}`}>
+          <div
+            className={`shrink-0 rounded-2xl p-3.5 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3 ${
+              iconTones[tone] || iconTones.blue
+            }`}
+          >
             <Icon size={22} />
           </div>
         )}
       </div>
+      {/* Bottom subtle glow line */}
+      <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-slate-200/50 to-transparent group-hover:via-blue-500/40 transition-colors" />
     </div>
   );
 }

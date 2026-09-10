@@ -504,16 +504,24 @@ create policy "scoped read submissions" on task_submissions for select to authen
 using (private.current_app_role() is not null);
 create policy "staff insert submissions" on task_submissions for insert to authenticated
 with check (
-  private.current_app_role() in ('Owner', 'Wakil Owner', 'Developer', 'Kepala Divisi')
+  private.current_app_role() in ('Owner', 'Wakil Owner', 'Developer', 'HRD', 'Kepala Divisi', 'Staff', 'Magang')
   and exists (select 1 from tasks t where t.id = task_id and t.assignee_id = private.current_employee_id())
 );
 create policy "scoped update submissions" on task_submissions for update to authenticated
 using (
   private.is_management()
+  or (
+    private.current_app_role() in ('HRD', 'Staff', 'Magang')
+    and exists (select 1 from tasks t where t.id = task_id and t.assignee_id = private.current_employee_id())
+  )
   or (private.current_app_role() = 'Kepala Divisi' and division_id = private.current_app_division())
 )
 with check (
   private.is_management()
+  or (
+    private.current_app_role() in ('HRD', 'Staff', 'Magang')
+    and exists (select 1 from tasks t where t.id = task_id and t.assignee_id = private.current_employee_id())
+  )
   or (private.current_app_role() = 'Kepala Divisi' and division_id = private.current_app_division())
 );
 
@@ -579,7 +587,7 @@ create or replace function private.enforce_staff_task_update()
 returns trigger language plpgsql security definer set search_path = public
 as $$
 begin
-  if private.current_app_role() in ('Staff', 'Magang') then
+  if private.current_app_role() in ('Staff', 'Magang', 'HRD') then
     if old.assignee_id is distinct from private.current_employee_id()
       or new.assignee_id is distinct from old.assignee_id
       or new.division_id is distinct from old.division_id
@@ -607,7 +615,7 @@ create or replace function private.enforce_staff_submission_update()
 returns trigger language plpgsql security definer set search_path = public
 as $$
 begin
-  if private.current_app_role() in ('Staff', 'Magang') then
+  if private.current_app_role() in ('Staff', 'Magang', 'HRD') then
     if coalesce(new.status, '') not in ('Menunggu Review', 'Revisi Dikirim Ulang', 'Terlambat')
       or new.reviewed_by is not null
       or new.reviewer_role is not null

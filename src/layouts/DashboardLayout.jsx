@@ -10,11 +10,11 @@ export default function DashboardLayout() {
   const user = getCurrentUser();
 
   return (
-    <div className="app-bg flex min-h-screen overflow-x-hidden">
+    <div className="flex min-h-screen bg-slate-50/90 text-slate-900 overflow-x-hidden selection:bg-blue-600 selection:text-white">
       <Sidebar user={user} open={open} onClose={() => setOpen(false)} />
-      <div className="flex min-w-0 flex-1 flex-col lg:ml-64">
+      <div className="flex min-w-0 flex-1 flex-col lg:ml-72 transition-all duration-300">
         <Navbar user={user} onMenu={() => setOpen(true)} />
-        <main className="mx-auto w-full max-w-[1500px] flex-1 px-3 py-4 sm:px-5 sm:py-5 lg:px-6 lg:py-6">
+        <main className="mx-auto w-full max-w-[1600px] flex-1 px-3.5 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
           <Outlet />
         </main>
         <Footer />
