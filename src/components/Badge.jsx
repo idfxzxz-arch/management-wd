@@ -1,57 +1,64 @@
-const styles = {
-  Selesai: "bg-emerald-50 text-emerald-700 ring-emerald-300/80 border-emerald-200",
-  Approved: "bg-emerald-50 text-emerald-700 ring-emerald-300/80 border-emerald-200",
-  Diterima: "bg-emerald-50 text-emerald-700 ring-emerald-300/80 border-emerald-200",
-  Aktif: "bg-emerald-50 text-emerald-700 ring-emerald-300/80 border-emerald-200",
-  "Sangat Baik": "bg-emerald-50 text-emerald-700 ring-emerald-300/80 border-emerald-200",
-  Proses: "bg-blue-50 text-blue-700 ring-blue-300/80 border-blue-200",
-  Baik: "bg-blue-50 text-blue-700 ring-blue-300/80 border-blue-200",
-  Terjadwal: "bg-blue-50 text-blue-700 ring-blue-300/80 border-blue-200",
-  Pending: "bg-amber-50 text-amber-700 ring-amber-300/80 border-amber-200",
-  Menunggu: "bg-amber-50 text-amber-700 ring-amber-300/80 border-amber-200",
-  "Menunggu Konfirmasi": "bg-amber-50 text-amber-700 ring-amber-300/80 border-amber-200",
-  "Menunggu Review": "bg-amber-50 text-amber-700 ring-amber-300/80 border-amber-200",
-  "Menunggu Approval": "bg-amber-50 text-amber-700 ring-amber-300/80 border-amber-200",
-  Draft: "bg-slate-100 text-slate-700 ring-slate-300/80 border-slate-200",
-  Review: "bg-amber-50 text-amber-700 ring-amber-300/80 border-amber-200",
-  Revisi: "bg-rose-50 text-rose-700 ring-rose-300/80 border-rose-200",
-  "Belum Mulai": "bg-slate-100 text-slate-600 ring-slate-300/80 border-slate-200",
-  "Belum Dikumpulkan": "bg-slate-100 text-slate-600 ring-slate-300/80 border-slate-200",
-  Terlambat: "bg-rose-100 text-rose-800 ring-rose-300 border-rose-300 shadow-sm shadow-rose-500/10",
-  "Revisi Dikirim Ulang": "bg-indigo-50 text-indigo-700 ring-indigo-300/80 border-indigo-200",
-  "Perlu Perhatian": "bg-rose-50 text-rose-700 ring-rose-300/80 border-rose-200",
-  "Butuh Monitoring": "bg-rose-50 text-rose-700 ring-rose-300/80 border-rose-200",
-  Pendampingan: "bg-cyan-50 text-cyan-700 ring-cyan-300/80 border-cyan-200",
-  Nonaktif: "bg-rose-50 text-rose-700 ring-rose-300/80 border-rose-200",
-  Tinggi: "bg-rose-50 text-rose-700 ring-rose-300/80 border-rose-200",
-  Sedang: "bg-amber-50 text-amber-700 ring-amber-300/80 border-amber-200",
-  Rendah: "bg-emerald-50 text-emerald-700 ring-emerald-300/80 border-emerald-200",
-  Owner: "bg-purple-50 text-purple-700 ring-purple-300/80 border-purple-200",
-  "Kepala Divisi": "bg-blue-50 text-blue-700 ring-blue-300/80 border-blue-200",
-  "Wakil Owner": "bg-indigo-50 text-indigo-700 ring-indigo-300/80 border-indigo-200",
-  Developer: "bg-slate-900 text-white ring-slate-700 border-slate-700",
-  HRD: "bg-teal-50 text-teal-700 ring-teal-300/80 border-teal-200",
-  Staff: "bg-slate-100 text-slate-700 ring-slate-300/80 border-slate-200",
-  Magang: "bg-cyan-50 text-cyan-700 ring-cyan-300/80 border-cyan-200",
+const dotStyles = {
+  Selesai: { dot: "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.55)]", text: "text-emerald-600" },
+  Approved: { dot: "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.55)]", text: "text-emerald-600" },
+  Diterima: { dot: "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.55)]", text: "text-emerald-600" },
+  Aktif: { dot: "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.55)]", text: "text-emerald-600" },
+  "Sangat Baik": { dot: "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.55)]", text: "text-emerald-600" },
+  Rendah: { dot: "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.55)]", text: "text-emerald-600" },
+
+  Proses: { dot: "bg-[#2553c5] shadow-[0_0_6px_rgba(37,83,197,0.45)]", text: "text-[#2553c5]" },
+  Baik: { dot: "bg-[#2553c5] shadow-[0_0_6px_rgba(37,83,197,0.45)]", text: "text-[#2553c5]" },
+  Terjadwal: { dot: "bg-[#2553c5] shadow-[0_0_6px_rgba(37,83,197,0.45)]", text: "text-[#2553c5]" },
+  "Kepala Divisi": { dot: "bg-[#2553c5] shadow-[0_0_6px_rgba(37,83,197,0.45)]", text: "text-[#2553c5]" },
+  "Revisi Dikirim Ulang": { dot: "bg-indigo-500 shadow-[0_0_8px_rgba(99,102,241,0.5)]", text: "text-indigo-600" },
+
+  Pending: { dot: "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.55)]", text: "text-amber-600" },
+  Menunggu: { dot: "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.55)]", text: "text-amber-600" },
+  "Menunggu Konfirmasi": { dot: "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.55)]", text: "text-amber-600" },
+  "Menunggu Review": { dot: "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.55)]", text: "text-amber-600" },
+  "Menunggu Approval": { dot: "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.55)]", text: "text-amber-600" },
+  Review: { dot: "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.55)]", text: "text-amber-600" },
+  Sedang: { dot: "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.55)]", text: "text-amber-600" },
+
+  Revisi: { dot: "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.6)]", text: "text-rose-600" },
+  Terlambat: { dot: "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.6)]", text: "text-rose-600" },
+  "Perlu Perhatian": { dot: "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.6)]", text: "text-rose-600" },
+  "Butuh Monitoring": { dot: "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.6)]", text: "text-rose-600" },
+  Nonaktif: { dot: "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.6)]", text: "text-rose-600" },
+  Tinggi: { dot: "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.6)]", text: "text-rose-600" },
+
+  Draft: { dot: "bg-slate-400", text: "text-slate-500" },
+  "Belum Mulai": { dot: "bg-slate-400", text: "text-slate-500" },
+  "Belum Dikumpulkan": { dot: "bg-slate-400", text: "text-slate-500" },
+  Staff: { dot: "bg-slate-400", text: "text-slate-600" },
+
+  Pendampingan: { dot: "bg-cyan-500 shadow-[0_0_8px_rgba(6,182,212,0.5)]", text: "text-cyan-600" },
+  Magang: { dot: "bg-cyan-500 shadow-[0_0_8px_rgba(6,182,212,0.5)]", text: "text-cyan-600" },
+  Owner: { dot: "bg-purple-500 shadow-[0_0_8px_rgba(168,85,247,0.5)]", text: "text-purple-600" },
+  "Wakil Owner": { dot: "bg-indigo-500 shadow-[0_0_8px_rgba(99,102,241,0.5)]", text: "text-indigo-600" },
+  Developer: { dot: "bg-slate-800", text: "text-slate-800" },
+  HRD: { dot: "bg-teal-500 shadow-[0_0_8px_rgba(20,184,166,0.5)]", text: "text-teal-600" },
 };
 
 const pulseStatuses = ["Terlambat", "Tinggi", "Perlu Perhatian", "Revisi"];
 
 export default function Badge({ children }) {
   const isPulse = pulseStatuses.includes(children);
-  const style = styles[children] || "bg-slate-100 text-slate-700 ring-slate-300/80 border-slate-200";
+  const style = dotStyles[children] || { dot: "bg-slate-400", text: "text-slate-600" };
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 border transition-all ${style}`}
+      className={`status-pill-text inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${style.text}`}
     >
-      {isPulse && (
-        <span className="relative flex h-2 w-2">
+      {isPulse ? (
+        <span className="relative flex h-2 w-2 shrink-0">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-75" />
           <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500" />
         </span>
+      ) : (
+        <span className={`h-2 w-2 shrink-0 rounded-full ${style.dot}`} />
       )}
-      {children}
+      <span>{children}</span>
     </span>
   );
 }

@@ -1,4 +1,5 @@
-import { NavLink } from "react-router-dom";
+import { useLayoutEffect, useRef, useState } from "react";
+import { NavLink, useLocation } from "react-router-dom";
 import {
   Activity,
   Archive,
@@ -13,14 +14,12 @@ import {
   LogOut,
   MessageSquareText,
   Settings,
-  Sparkles,
   Users,
   UserCog,
   UserCircle,
   X,
 } from "lucide-react";
 import { logout } from "../utils/auth";
-import { divisionName } from "../utils/helpers";
 
 const menuGroups = [
   {
@@ -73,40 +72,65 @@ const menuGroups = [
 ];
 
 export default function Sidebar({ user, open, onClose }) {
+  const location = useLocation();
+  const navRef = useRef(null);
+  const [indicator, setIndicator] = useState({ top: 0, height: 0, visible: false });
+
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return undefined;
+
+    function syncIndicator() {
+      const activeEl = nav.querySelector('a[aria-current="page"]');
+      if (!activeEl) {
+        setIndicator((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+        return;
+      }
+      const nextTop = activeEl.offsetTop;
+      const nextHeight = activeEl.offsetHeight;
+      setIndicator((prev) =>
+        prev.top === nextTop && prev.height === nextHeight && prev.visible
+          ? prev
+          : { top: nextTop, height: nextHeight, visible: true }
+      );
+    }
+
+    syncIndicator();
+
+    const observer = new ResizeObserver(syncIndicator);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [location.pathname, user?.role, open]);
+
   return (
     <>
       {/* Mobile Backdrop */}
       <div
-        className={`fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm transition-opacity lg:hidden ${
-          open ? "opacity-100 block" : "opacity-0 pointer-events-none hidden"
+        className={`fixed inset-0 z-40 bg-slate-950/45 backdrop-blur-sm transition-opacity lg:hidden ${
+          open ? "block opacity-100" : "pointer-events-none hidden opacity-0"
         }`}
         onClick={onClose}
       />
 
-      {/* Sidebar Container */}
+      {/* Calm Cobalt Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex h-dvh w-72 flex-col border-r border-slate-800/80 bg-gradient-to-b from-[#091527] via-[#0d1d35] to-[#07111e] text-slate-100 shadow-2xl shadow-slate-950/50 transition-transform duration-300 ease-in-out lg:w-72 lg:translate-x-0 lg:shadow-none ${
+        className={`sidebar-shell fixed inset-y-0 left-0 z-50 flex h-dvh w-64 shrink-0 flex-col text-white shadow-2xl shadow-slate-950/25 transition-transform duration-300 ease-in-out lg:sticky lg:top-4 xl:top-5 lg:h-[calc(100vh-2rem)] xl:h-[calc(100vh-2.5rem)] lg:w-[252px] lg:translate-x-0 lg:rounded-l-[28px] lg:shadow-none ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        {/* Brand Header */}
-        <div className="flex h-20 shrink-0 items-center justify-between border-b border-slate-800/80 px-6">
-          <div className="flex items-center gap-3.5">
-            <div className="relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-white p-1 ring-1 ring-white/20 shadow-md shadow-blue-500/10">
+        {/* Minimal Brand Header */}
+        <div className="flex h-20 shrink-0 items-center justify-between px-6 pt-1">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl bg-white/95 p-1 shadow-sm">
               <img className="h-full w-full object-contain" src="/wd-group-logo.jpeg" alt="Logo WD Group" />
             </div>
             <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-bold text-base tracking-tight text-white">WD Group</span>
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-blue-500/20 px-1.5 py-0.2 text-[10px] font-semibold text-blue-300 ring-1 ring-blue-400/30">
-                  <Sparkles size={10} /> Pro
-                </span>
-              </div>
-              <p className="text-xs font-medium text-slate-400">Internal Management</p>
+              <span className="block text-[17px] font-extrabold tracking-tight text-white">WD Group</span>
+              <span className="block text-[10px] font-medium text-white/65">Internal System</span>
             </div>
           </div>
           <button
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800/60 hover:text-white transition lg:hidden"
+            className="rounded-lg p-1.5 text-white/75 transition hover:bg-white/15 hover:text-white lg:hidden"
             onClick={onClose}
             aria-label="Tutup menu"
           >
@@ -114,15 +138,28 @@ export default function Sidebar({ user, open, onClose }) {
           </button>
         </div>
 
-        {/* Navigation Menu */}
-        <nav className="flex-1 space-y-6 overflow-y-auto px-4 py-5 sidebar-scrollbar">
+        {/* Navigation Menu with Smooth Sliding Indicator */}
+        <nav
+          ref={navRef}
+          className="relative flex-1 space-y-5 overflow-y-auto overflow-x-hidden px-3.5 py-4 sidebar-scrollbar"
+        >
+          <div
+            aria-hidden="true"
+            className="sidebar-active-pill pointer-events-none absolute left-3.5 right-3.5 top-0 z-0 rounded-xl bg-white shadow-[0_8px_20px_-6px_rgba(15,23,42,0.22)]"
+            style={{
+              height: `${indicator.height}px`,
+              transform: `translateY(${indicator.top}px)`,
+              opacity: indicator.visible ? 1 : 0,
+            }}
+          />
+
           {menuGroups.map((group) => {
             const availableItems = group.items.filter((item) => item.roles.includes(user?.role));
             if (!availableItems.length) return null;
 
             return (
               <div key={group.group} className="space-y-1">
-                <p className="px-3 text-[11px] font-bold tracking-wider text-slate-400/80 uppercase">
+                <p className="px-3.5 text-[10px] font-bold tracking-[0.14em] text-white/45 uppercase">
                   {group.group}
                 </p>
                 <div className="space-y-0.5 pt-1">
@@ -132,20 +169,26 @@ export default function Sidebar({ user, open, onClose }) {
                       to={to}
                       onClick={onClose}
                       className={({ isActive }) =>
-                        `group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-medium transition-all duration-200 ${
+                        `group relative z-10 flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] transition-colors duration-200 ${
                           isActive
-                            ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold shadow-md shadow-blue-600/30 ring-1 ring-white/20"
-                            : "text-slate-300 hover:bg-slate-800/50 hover:text-white"
+                            ? "font-bold text-[var(--accent)]"
+                            : "font-medium text-white/80 hover:bg-white/10 hover:text-white"
                         }`
                       }
                     >
-                      <Icon
-                        size={17}
-                        className="shrink-0 transition-transform duration-200 group-hover:scale-110"
-                      />
-                      <span className="truncate">
-                        {(user?.role === "Staff" || user?.role === "Magang") && staffLabel ? staffLabel : label}
-                      </span>
+                      {({ isActive }) => (
+                        <>
+                          <Icon
+                            size={17}
+                            className={`shrink-0 transition-transform duration-200 ${
+                              isActive ? "scale-105" : "group-hover:scale-105"
+                            }`}
+                          />
+                          <span className="truncate">
+                            {(user?.role === "Staff" || user?.role === "Magang") && staffLabel ? staffLabel : label}
+                          </span>
+                        </>
+                      )}
                     </NavLink>
                   ))}
                 </div>
@@ -154,17 +197,17 @@ export default function Sidebar({ user, open, onClose }) {
           })}
         </nav>
 
-        {/* User Footer Profile Card */}
-        <div className="shrink-0 border-t border-slate-800/80 p-3.5 bg-slate-950/40">
-          <div className="flex items-center justify-between rounded-xl bg-slate-900/80 p-2.5 ring-1 ring-white/10">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-indigo-700 text-white font-bold text-sm shadow-sm">
+        {/* Clean Minimal Footer */}
+        <div className="shrink-0 border-t border-white/10 px-4 pb-4 pt-3">
+          <div className="flex items-center justify-between gap-2 rounded-2xl bg-white/10 px-3 py-2.5 backdrop-blur-sm">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-xs font-extrabold text-[var(--accent)] shadow-sm">
                 {user?.name ? user.name.charAt(0).toUpperCase() : "U"}
-                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-[#0a1526]" />
+                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[var(--accent-deep)]" />
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-semibold text-white">{user?.name || "User"}</p>
-                <p className="truncate text-[11px] text-slate-400">{user?.role || "Staff"}</p>
+                <p className="truncate text-[10px] text-white/70">{user?.role || "Staff"}</p>
               </div>
             </div>
             <button
@@ -173,9 +216,9 @@ export default function Sidebar({ user, open, onClose }) {
                 window.location.href = "/login";
               }}
               title="Keluar"
-              className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-500/20 hover:text-rose-400 transition"
+              className="rounded-lg p-1.5 text-white/75 transition hover:bg-white/20 hover:text-white"
             >
-              <LogOut size={16} />
+              <LogOut size={15} />
             </button>
           </div>
         </div>

@@ -66,9 +66,9 @@ function TaskStatusChart({ done, inProgress, late }) {
   ];
 
   return (
-    <section className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-card sm:p-6">
+    <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_6px_22px_-6px_rgba(15,23,42,0.05)] sm:p-6">
       <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-500/20">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#eef3ff] text-[var(--accent)]">
           <BarChart3 size={20} />
         </div>
         <div>
@@ -117,10 +117,10 @@ function DivisionPerformanceChart({ divisions, tasks }) {
     .sort((a, b) => b.value - a.value);
 
   return (
-    <section className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-card sm:p-6">
+    <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_6px_22px_-6px_rgba(15,23,42,0.05)] sm:p-6">
       <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/20">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
             <TrendingUp size={20} />
           </div>
           <div>
@@ -208,36 +208,35 @@ export default function OwnerDashboard() {
       )}
 
       {/* Hero Welcome Banner */}
-      <section className="relative overflow-hidden rounded-3xl border border-slate-800/60 bg-gradient-to-br from-[#0A1628] via-[#0F223D] to-[#143257] p-6 sm:p-8 text-white shadow-xl shadow-slate-900/10">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-blue-500/20 blur-3xl" />
-        <div className="pointer-events-none absolute -left-10 bottom-0 h-48 w-48 rounded-full bg-indigo-500/15 blur-2xl" />
+      <section className="relative overflow-hidden rounded-3xl border border-[#dce6ff] bg-gradient-to-br from-[#f6f8ff] via-white to-[#eef3ff] p-6 sm:p-8 text-slate-900 shadow-[0_10px_30px_-12px_rgba(37,83,197,0.1)]">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-blue-100/50 blur-3xl" />
 
         <div className="relative z-10 grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/20 px-3 py-1 text-xs font-semibold text-blue-300 ring-1 ring-blue-400/30 backdrop-blur-md">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff4ff] px-3 py-1 text-xs font-semibold text-[var(--accent)] ring-1 ring-blue-200/70">
                 <Sparkles size={12} /> Executive Overview
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-slate-300 ring-1 ring-white/15">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-500 ring-1 ring-slate-200/80">
                 <Calendar size={12} /> {todayStr}
               </span>
             </div>
 
-            <h1 className="mt-4 text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white">{roleTitle}</h1>
-            <p className="mt-2 max-w-2xl text-xs sm:text-sm leading-relaxed text-slate-300">
+            <h1 className="mt-4 text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900">{roleTitle}</h1>
+            <p className="mt-2 max-w-2xl text-xs sm:text-sm leading-relaxed text-slate-500">
               Ringkasan kondisi perusahaan, pemantauan performa divisi, serta kontrol keputusan tugas dan review secara menyeluruh.
             </p>
 
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <Link
                 to="/division-jobdesk"
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-blue-500/30 transition hover:from-blue-600 hover:to-indigo-700 hover:shadow-xl hover:-translate-y-0.5"
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-xs font-bold text-white shadow-[0_8px_18px_-6px_var(--accent-shadow)] transition hover:bg-[var(--accent-hover)] hover:-translate-y-0.5"
               >
                 + Buat Jobdesk
               </Link>
               <Link
                 to="/reviews"
-                className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-xs font-bold text-white ring-1 ring-white/20 backdrop-blur-md transition hover:bg-white/20 hover:-translate-y-0.5"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-xs transition hover:border-blue-200 hover:text-[var(--accent)] hover:-translate-y-0.5"
               >
                 Review Pengumpulan ({reviewQueueCount})
               </Link>
@@ -245,31 +244,31 @@ export default function OwnerDashboard() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 lg:min-w-[380px]">
-            <div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-md shadow-inner transition hover:bg-white/15">
+            <div className="rounded-2xl border border-[#e3ebff] bg-white p-4 shadow-xs transition hover:border-blue-200">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-blue-200">Progress Perusahaan</p>
-                <span className="rounded-full bg-blue-500/30 px-2 py-0.5 text-[10px] font-bold text-blue-200">
+                <p className="text-xs font-semibold text-slate-500">Progress Perusahaan</p>
+                <span className="rounded-full bg-[#eff4ff] px-2 py-0.5 text-[10px] font-bold text-[var(--accent)]">
                   {done}/{tasks.length} Selesai
                 </span>
               </div>
-              <p className="mt-2 text-3xl font-extrabold tracking-tight text-white">{progress}%</p>
-              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/20">
+              <p className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{progress}%</p>
+              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-blue-400 to-emerald-400 shadow-sm transition-all duration-700"
+                  className="h-full rounded-full bg-[var(--accent)] transition-all duration-700"
                   style={{ width: `${progress}%` }}
                 />
               </div>
             </div>
 
-            <div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-md shadow-inner transition hover:bg-white/15">
+            <div className="rounded-2xl border border-[#e3ebff] bg-white p-4 shadow-xs transition hover:border-blue-200">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-blue-200">Perlu Keputusan</p>
-                <span className="rounded-full bg-amber-500/30 px-2 py-0.5 text-[10px] font-bold text-amber-200">
+                <p className="text-xs font-semibold text-slate-500">Perlu Keputusan</p>
+                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
                   Action Required
                 </span>
               </div>
-              <p className="mt-2 text-3xl font-extrabold tracking-tight text-white">{needsAttention}</p>
-              <p className="mt-2 text-[11px] text-blue-200/80">
+              <p className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{needsAttention}</p>
+              <p className="mt-2 text-[11px] text-slate-400">
                 {late} terlambat • {reviewQueueCount} antrian review
               </p>
             </div>

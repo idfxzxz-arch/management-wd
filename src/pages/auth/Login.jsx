@@ -34,50 +34,56 @@ export default function Login() {
 
   return (
     <AuthLayout>
-      <div className="grid min-h-screen bg-slate-50 lg:grid-cols-[1.05fr_0.95fr]">
-        <section className="login-hero flex min-h-[42vh] items-center p-6 text-white sm:p-8 lg:min-h-screen lg:p-12">
-          <div className="max-w-2xl">
+      <div className="grid min-h-screen bg-[#eef2fc] lg:grid-cols-[1.05fr_0.95fr]">
+        <section className="login-hero relative flex min-h-[42vh] items-center overflow-hidden p-6 text-white sm:p-8 lg:min-h-screen lg:p-14">
+          <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-white/10 blur-2xl" />
+          <div className="pointer-events-none absolute -left-16 bottom-0 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
+          <div className="relative z-10 max-w-2xl">
             <div className="flex items-center gap-4">
-              <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl bg-white shadow-lg shadow-slate-950/20 ring-1 ring-white/20 sm:h-20 sm:w-20">
-                <img className="h-full w-full object-cover" src="/wd-group-logo.jpeg" alt="Logo WD Group" />
+              <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-lg shadow-blue-950/20 sm:h-20 sm:w-20">
+                <img className="h-full w-full object-contain" src="/wd-group-logo.jpeg" alt="Logo WD Group" />
               </div>
               <div>
-                <p className="text-lg font-bold">WD Group Company</p>
-                <p className="text-sm text-blue-100">Internal Management</p>
+                <p className="text-lg font-extrabold tracking-tight">WD Group Company</p>
+                <p className="text-sm text-white/80">Internal Management</p>
               </div>
             </div>
-            <div className="mt-6 inline-flex rounded-lg bg-white/10 px-3 py-1 text-sm font-semibold text-blue-100 ring-1 ring-white/10">Prototype Internal Company</div>
-            <h1 className="mt-7 max-w-2xl text-3xl font-bold leading-tight sm:text-4xl lg:text-5xl">WD Group Internal Management System</h1>
-            <p className="mt-5 max-w-xl text-sm leading-7 text-blue-100 sm:text-base">
+            <div className="mt-7 inline-flex rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold text-white ring-1 ring-white/20 backdrop-blur-sm">
+              Internal Workspace System
+            </div>
+            <h1 className="mt-6 max-w-2xl text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+              WD Group Internal Management System
+            </h1>
+            <p className="mt-5 max-w-xl text-sm leading-7 text-white/85 sm:text-base">
               Sistem untuk mengelola divisi, staf, jobdesk, approval, notulen, laporan, SOP, dokumen, dan aktivitas internal berdasarkan role user.
             </p>
           </div>
         </section>
-        <section className="app-bg flex items-center justify-center p-4 sm:p-6">
-          <form onSubmit={submit} className="w-full max-w-md rounded-lg border border-slate-200 bg-white/92 p-5 shadow-soft backdrop-blur sm:p-6">
-            <div className="mb-5 flex items-center gap-3">
-              <div className="h-12 w-12 overflow-hidden rounded-lg border border-slate-200 bg-white">
-                <img className="h-full w-full object-cover" src="/wd-group-logo.jpeg" alt="Logo WD Group" />
+        <section className="app-bg flex items-center justify-center p-4 sm:p-8">
+          <form onSubmit={submit} className="w-full max-w-md rounded-3xl border border-white/80 bg-white p-6 shadow-[0_24px_60px_-15px_rgba(15,35,95,0.12)] sm:p-8">
+            <div className="mb-6 flex items-center gap-3">
+              <div className="h-12 w-12 overflow-hidden rounded-xl border border-slate-100 bg-white p-1 shadow-xs">
+                <img className="h-full w-full object-contain" src="/wd-group-logo.jpeg" alt="Logo WD Group" />
               </div>
               <div>
-                <p className="text-sm font-bold text-slate-900">WD Group Company</p>
-                <p className="text-xs text-slate-500">Internal Management</p>
+                <p className="text-sm font-extrabold text-slate-900">WD Group Company</p>
+                <p className="text-xs text-slate-400">Internal Management</p>
               </div>
             </div>
-            <h2 className="text-2xl font-bold text-slate-900">Login</h2>
-            <p className="mt-2 text-sm text-slate-500">Masuk menggunakan email pribadi yang sudah dibuat di Supabase Authentication.</p>
-            {error && <div className="mt-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-            <label className="mt-6 block text-sm font-semibold text-slate-700">Email</label>
-            <div className="mt-2 flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2.5 focus-within:border-navy-700 focus-within:ring-2 focus-within:ring-blue-100">
+            <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">Login</h2>
+            <p className="mt-1.5 text-sm text-slate-400">Masuk menggunakan email pribadi yang sudah dibuat di Supabase Authentication.</p>
+            {error && <div className="mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>}
+            <label className="mt-6 block text-xs font-bold uppercase tracking-wider text-slate-500">Email</label>
+            <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 transition focus-within:border-[var(--accent)] focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
               <Mail size={18} className="text-slate-400" />
-              <input className="w-full outline-none" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
+              <input className="w-full bg-transparent text-sm outline-none" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
             </div>
-            <label className="mt-4 block text-sm font-semibold text-slate-700">Password</label>
-            <div className="mt-2 flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2.5 focus-within:border-navy-700 focus-within:ring-2 focus-within:ring-blue-100">
+            <label className="mt-4 block text-xs font-bold uppercase tracking-wider text-slate-500">Password</label>
+            <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 transition focus-within:border-[var(--accent)] focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
               <Lock size={18} className="text-slate-400" />
-              <input type="password" className="w-full outline-none" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} />
+              <input type="password" className="w-full bg-transparent text-sm outline-none" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} />
             </div>
-            <button disabled={loading} className="mt-6 w-full rounded-lg bg-navy-800 px-4 py-3 font-semibold text-white shadow-sm transition hover:bg-navy-900 disabled:cursor-not-allowed disabled:opacity-70">
+            <button disabled={loading} className="mt-6 w-full rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-bold text-white shadow-[0_10px_24px_-6px_var(--accent-shadow)] transition hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-70">
               {loading ? "Memeriksa akun..." : "Masuk Dashboard"}
             </button>
           </form>

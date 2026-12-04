@@ -10,14 +10,16 @@ export default function DashboardLayout() {
   const user = getCurrentUser();
 
   return (
-    <div className="flex min-h-screen bg-slate-50/90 text-slate-900 overflow-x-hidden selection:bg-blue-600 selection:text-white">
-      <Sidebar user={user} open={open} onClose={() => setOpen(false)} />
-      <div className="flex min-w-0 flex-1 flex-col lg:ml-72 transition-all duration-300">
-        <Navbar user={user} onMenu={() => setOpen(true)} />
-        <main className="mx-auto w-full max-w-[1600px] flex-1 px-3.5 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
-          <Outlet />
-        </main>
-        <Footer />
+    <div className="min-h-screen bg-[#eef2fc] text-slate-900 selection:bg-[var(--accent)] selection:text-white lg:p-4 xl:p-5">
+      <div className="mx-auto flex min-h-screen w-full max-w-[1680px] bg-white overflow-x-clip lg:min-h-[calc(100vh-2rem)] xl:min-h-[calc(100vh-2.5rem)] lg:rounded-[28px] lg:shadow-[0_24px_65px_-15px_rgba(15,35,95,0.12)] lg:border lg:border-white/80">
+        <Sidebar user={user} open={open} onClose={() => setOpen(false)} />
+        <div className="flex min-w-0 flex-1 flex-col bg-white transition-all duration-300 lg:rounded-r-[28px]">
+          <Navbar user={user} onMenu={() => setOpen(true)} />
+          <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-4 sm:px-7 sm:py-5 lg:px-9 lg:py-6">
+            <Outlet />
+          </main>
+          <Footer />
+        </div>
       </div>
     </div>
   );

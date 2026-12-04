@@ -56,38 +56,37 @@ export default function HrdDashboard() {
       {error && <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-700 shadow-sm">{error}</div>}
 
       {/* Hero Welcome Banner */}
-      <section className="relative overflow-hidden rounded-3xl border border-slate-800/60 bg-gradient-to-br from-[#0A1628] via-[#0F223D] to-[#143257] p-6 sm:p-8 text-white shadow-xl shadow-slate-900/10">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-blue-500/20 blur-3xl" />
-        <div className="pointer-events-none absolute -left-10 bottom-0 h-48 w-48 rounded-full bg-indigo-500/15 blur-2xl" />
+      <section className="relative overflow-hidden rounded-3xl border border-[#dce6ff] bg-gradient-to-br from-[#f6f8ff] via-white to-[#eef3ff] p-6 sm:p-8 text-slate-900 shadow-[0_10px_30px_-12px_rgba(37,83,197,0.1)]">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-blue-100/50 blur-3xl" />
 
         <div className="relative z-10 grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/20 px-3 py-1 text-xs font-semibold text-blue-300 ring-1 ring-blue-400/30 backdrop-blur-md">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff4ff] px-3 py-1 text-xs font-semibold text-[var(--accent)] ring-1 ring-blue-200/70">
                 <Sparkles size={12} /> Dashboard HRD & Kepegawaian
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-slate-300 ring-1 ring-white/15">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-500 ring-1 ring-slate-200/80">
                 <Calendar size={12} /> {todayStr}
               </span>
             </div>
 
-            <h1 className="mt-4 text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white">
-              Halo, {user?.name || "HRD"} 👋
+            <h1 className="mt-4 text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900">
+              Halo, {user?.name || "HRD"}
             </h1>
-            <p className="mt-2 max-w-2xl text-xs sm:text-sm leading-relaxed text-slate-300">
+            <p className="mt-2 max-w-2xl text-xs sm:text-sm leading-relaxed text-slate-500">
               Pantau seluruh staf, program magang, struktur organisasi divisi, dan rekapitulasi laporan kerja tim dalam satu ruang kerja terpadu.
             </p>
 
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <Link
                 to="/employees"
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-blue-500/30 transition hover:from-blue-600 hover:to-indigo-700 hover:shadow-xl hover:-translate-y-0.5"
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-xs font-bold text-white shadow-[0_8px_18px_-6px_var(--accent-shadow)] transition hover:bg-[var(--accent-hover)] hover:-translate-y-0.5"
               >
                 <Users size={15} /> Data Staf
               </Link>
               <Link
                 to="/announcements"
-                className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-xs font-bold text-white ring-1 ring-white/20 backdrop-blur-md transition hover:bg-white/20 hover:-translate-y-0.5"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-xs transition hover:border-blue-200 hover:text-[var(--accent)] hover:-translate-y-0.5"
               >
                 <Megaphone size={15} /> Buat Pengumuman
               </Link>
@@ -95,16 +94,16 @@ export default function HrdDashboard() {
           </div>
 
           {/* Quick Composition Stats */}
-          <div className="rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-md shadow-inner lg:min-w-[340px] space-y-4">
-            <p className="text-xs font-bold uppercase tracking-wider text-blue-200">Ringkasan Kepegawaian</p>
+          <div className="space-y-4 rounded-2xl border border-[#e3ebff] bg-white p-5 shadow-xs lg:min-w-[340px]">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Ringkasan Kepegawaian</p>
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl border border-white/15 bg-white/10 p-3 text-center">
-                <p className="text-xs text-blue-200">Karyawan Aktif</p>
-                <p className="mt-1 text-2xl font-extrabold text-white">{activeRate}%</p>
+              <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-center">
+                <p className="text-xs text-slate-500">Karyawan Aktif</p>
+                <p className="mt-1 text-2xl font-extrabold text-slate-900">{activeRate}%</p>
               </div>
-              <div className="rounded-xl border border-white/15 bg-white/10 p-3 text-center">
-                <p className="text-xs text-blue-200">Komposisi Magang</p>
-                <p className="mt-1 text-2xl font-extrabold text-white">{internRate}%</p>
+              <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-center">
+                <p className="text-xs text-slate-500">Komposisi Magang</p>
+                <p className="mt-1 text-2xl font-extrabold text-slate-900">{internRate}%</p>
               </div>
             </div>
             <div className="space-y-2">
@@ -202,12 +201,12 @@ function Progress({ label, value }) {
 
   return (
     <div>
-      <div className="mb-1 flex items-center justify-between gap-3 text-xs text-blue-100">
+      <div className="mb-1 flex items-center justify-between gap-3 text-xs text-slate-600">
         <span className="font-medium">{label}</span>
-        <span className="font-bold">{value}%</span>
+        <span className="font-bold text-slate-900">{value}%</span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-white/20">
-        <div className="h-full rounded-full bg-gradient-to-r from-blue-400 to-emerald-400" style={{ width }} />
+      <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+        <div className="h-full rounded-full bg-[var(--accent)]" style={{ width }} />
       </div>
     </div>
   );
@@ -233,7 +232,7 @@ function QuickLink({ icon: Icon, label, detail, to }) {
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3.5">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-500/20 transition group-hover:scale-110">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#eef3ff] text-[var(--accent)] transition group-hover:scale-110">
             <Icon size={20} />
           </div>
           <div className="min-w-0">

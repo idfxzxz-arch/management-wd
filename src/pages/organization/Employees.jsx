@@ -2,9 +2,9 @@ import { useMemo, useState } from "react";
 import Badge from "../../components/Badge";
 import DataTable from "../../components/DataTable";
 import { contains } from "../../utils/helpers";
-import { Page, Search } from "../../components/PageShell";
+import { FilterTabs, Page, Search } from "../../components/PageShell";
 import { useAppData } from "../../data/AppDataProvider";
-import { Building2, Users } from "lucide-react";
+import { Building2 } from "lucide-react";
 
 export default function Employees() {
   const { employees, divisions, divisionName, loading, error } = useAppData();
@@ -42,65 +42,31 @@ export default function Employees() {
   return (
     <Page
       title="Daftar Staf & Karyawan"
-      subtitle="Data staf tetap, kepala divisi, dan manajemen perusahaan lintas seluruh divisi (staf magang dikelola terpisah pada menu Staf Magang)."
+      subtitle={`${rows.length} staf ditemukan across divisi (staf magang dikelola terpisah pada menu Staf Magang).`}
     >
       {loading && <div className="surface-panel p-4 text-sm text-slate-500">Memuat data staf...</div>}
-      {error && <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-700">{error}</div>}
+      {error && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-700">{error}</div>}
 
-      {/* Filter Tabs & Search Bar */}
+      {/* Clean Underline Tabs & Filters (matches reference UI) */}
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          {/* Role Filter Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
-            <button
-              onClick={() => setRoleFilter("all")}
-              className={`rounded-xl px-3.5 py-2 font-bold transition shadow-xs ${
-                roleFilter === "all"
-                  ? "bg-blue-600 text-white shadow-md shadow-blue-500/20 ring-1 ring-blue-600"
-                  : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
-              }`}
-            >
-              Semua Staf ({nonInternEmployees.length})
-            </button>
-            <button
-              onClick={() => setRoleFilter("staff")}
-              className={`rounded-xl px-3.5 py-2 font-bold transition shadow-xs ${
-                roleFilter === "staff"
-                  ? "bg-blue-600 text-white shadow-md shadow-blue-500/20 ring-1 ring-blue-600"
-                  : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
-              }`}
-            >
-              Staff Tetap ({staffCount})
-            </button>
-            <button
-              onClick={() => setRoleFilter("head")}
-              className={`rounded-xl px-3.5 py-2 font-bold transition shadow-xs ${
-                roleFilter === "head"
-                  ? "bg-blue-600 text-white shadow-md shadow-blue-500/20 ring-1 ring-blue-600"
-                  : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
-              }`}
-            >
-              Kepala Divisi ({headCount})
-            </button>
-            <button
-              onClick={() => setRoleFilter("management")}
-              className={`rounded-xl px-3.5 py-2 font-bold transition shadow-xs ${
-                roleFilter === "management"
-                  ? "bg-blue-600 text-white shadow-md shadow-blue-500/20 ring-1 ring-blue-600"
-                  : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
-              }`}
-            >
-              Manajemen ({managementCount})
-            </button>
-          </div>
+          <FilterTabs
+            active={roleFilter}
+            onChange={setRoleFilter}
+            tabs={[
+              { id: "all", label: `Semua Staf (${nonInternEmployees.length})` },
+              { id: "staff", label: `Staff Tetap (${staffCount})` },
+              { id: "head", label: `Kepala Divisi (${headCount})` },
+              { id: "management", label: `Manajemen (${managementCount})` },
+            ]}
+          />
 
-          {/* Division Select Filter */}
           <div className="flex items-center gap-2 shrink-0">
-            <Building2 size={16} className="text-slate-400 hidden sm:block" />
+            <Building2 size={16} className="hidden text-slate-400 sm:block" />
             <select
               value={divisionFilter}
               onChange={(e) => setDivisionFilter(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm outline-none focus:border-blue-500"
+              className="rounded-xl border border-slate-200/80 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs outline-none transition focus:border-[var(--accent)]"
             >
               <option value="all">Semua Divisi</option>
               {divisions.map((div) => (
@@ -112,7 +78,6 @@ export default function Employees() {
           </div>
         </div>
 
-        {/* Search Bar */}
         <Search value={query} setValue={setQuery} placeholder="Cari nama karyawan, email, jabatan, atau divisi..." />
       </div>
 
@@ -125,10 +90,10 @@ export default function Employees() {
             header: "Nama",
             render: (row) => (
               <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 font-bold text-white text-xs shadow-sm">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#eef3ff] text-xs font-extrabold text-[var(--accent)]">
                   {row.name ? row.name.charAt(0).toUpperCase() : "U"}
                 </div>
-                <span className="font-bold text-slate-900">{row.name}</span>
+                <span className="row-text-primary font-bold text-slate-900">{row.name}</span>
               </div>
             ),
           },
@@ -138,7 +103,7 @@ export default function Employees() {
             key: "divisionId",
             header: "Divisi",
             render: (row) => (
-              <span className="font-medium text-slate-700">{divisionName(row.divisionId, row.role)}</span>
+              <span className="row-text-primary font-medium text-slate-700">{divisionName(row.divisionId, row.role)}</span>
             ),
           },
           { key: "role", header: "Role", render: (row) => <Badge>{row.role}</Badge> },

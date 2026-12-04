@@ -99,12 +99,12 @@ function ThemePicker({ selected, saving, onSelect }) {
               type="button"
               disabled={saving}
               onClick={() => onSelect(theme.id)}
-              className={`relative rounded-xl border p-3 text-left transition hover:-translate-y-0.5 hover:shadow-md disabled:opacity-60 ${active ? "border-slate-900 ring-2 ring-slate-900/10" : "border-slate-200"}`}
+              className={`relative rounded-xl border p-3 text-left transition hover:-translate-y-0.5 hover:shadow-md disabled:opacity-60 ${active ? "border-[var(--accent)] ring-2 ring-blue-100" : "border-slate-200"}`}
             >
               <span className="block h-12 rounded-lg" style={{ background: `linear-gradient(135deg, ${theme.color}, ${theme.soft})` }} />
               <span className="mt-3 flex items-center justify-between text-sm font-semibold text-slate-800">
                 {theme.label}
-                {active && <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 text-white"><Check size={12} /></span>}
+                {active && <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--accent)] text-white"><Check size={12} /></span>}
               </span>
             </button>
           );
