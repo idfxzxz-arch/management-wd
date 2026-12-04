@@ -41,8 +41,8 @@ const daysUntil = (date) => {
 const deadlineInfo = (date) => {
   const remaining = daysUntil(date);
   if (remaining === null) return { label: "Belum ada deadline", color: "bg-slate-100 text-slate-600 border-slate-200" };
-  if (remaining < 0) return { label: `Terlambat ${Math.abs(remaining)} hari`, color: "bg-rose-50 text-rose-700 border-rose-200 shadow-sm font-bold ring-1 ring-rose-300/60" };
-  if (remaining === 0) return { label: "Deadline Hari Ini", color: "bg-amber-50 text-amber-700 border-amber-200 font-bold ring-1 ring-amber-300/60" };
+  if (remaining < 0) return { label: `Terlambat ${Math.abs(remaining)} hari`, color: "bg-rose-50 text-rose-700 border-rose-200 shadow-sm font-semibold ring-1 ring-rose-300/60" };
+  if (remaining === 0) return { label: "Deadline Hari Ini", color: "bg-amber-50 text-amber-700 border-amber-200 font-semibold ring-1 ring-amber-300/60" };
   if (remaining === 1) return { label: "Besok", color: "bg-amber-50 text-amber-600 border-amber-200 font-medium" };
   return { label: `${remaining} hari lagi`, color: "bg-blue-50 text-blue-700 border-blue-200" };
 };
@@ -50,15 +50,15 @@ const deadlineInfo = (date) => {
 const statusTone = (task) => {
   const remaining = daysUntil(task.deadline);
   if (task.status === "Terlambat" || (remaining !== null && remaining < 0)) {
-    return "border-rose-200/90 bg-gradient-to-r from-rose-50/40 via-white to-white hover:border-rose-300";
+    return "border-rose-200/90 bg-gradient-to-r from-rose-50/40 via-white to-white hover:border-rose-300 dark:border-rose-500/30 dark:from-rose-950/30 dark:via-[#151e31] dark:to-[#151e31] dark:hover:border-rose-400/50";
   }
   if (task.approval === "Revisi" || task.status === "Revisi") {
-    return "border-amber-200/90 bg-gradient-to-r from-amber-50/40 via-white to-white hover:border-amber-300";
+    return "border-amber-200/90 bg-gradient-to-r from-amber-50/40 via-white to-white hover:border-amber-300 dark:border-amber-500/30 dark:from-amber-950/30 dark:via-[#151e31] dark:to-[#151e31] dark:hover:border-amber-400/50";
   }
   if (task.status === "Selesai" || task.approval === "Approved") {
-    return "border-emerald-200/90 bg-gradient-to-r from-emerald-50/40 via-white to-white hover:border-emerald-300";
+    return "border-emerald-200/90 bg-gradient-to-r from-emerald-50/40 via-white to-white hover:border-emerald-300 dark:border-emerald-500/30 dark:from-emerald-950/30 dark:via-[#151e31] dark:to-[#151e31] dark:hover:border-emerald-400/50";
   }
-  return "border-slate-200/90 bg-white hover:border-blue-300";
+  return "border-slate-200/90 bg-white hover:border-blue-300 dark:border-slate-700/70 dark:bg-[#151e31] dark:hover:border-blue-500/40";
 };
 
 function getGreeting() {
@@ -116,8 +116,8 @@ export default function StaffDashboard() {
       {error && <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-700 shadow-sm">{error}</div>}
 
       {/* Hero Welcome Banner */}
-      <section className="relative overflow-hidden rounded-3xl border border-[#dce6ff] bg-gradient-to-br from-[#f6f8ff] via-white to-[#eef3ff] p-6 sm:p-8 text-slate-900 shadow-[0_10px_30px_-12px_rgba(37,83,197,0.1)]">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-blue-100/50 blur-3xl" />
+      <section className="relative overflow-hidden rounded-3xl border border-[#dce6ff] bg-gradient-to-br from-[#f6f8ff] via-white to-[#eef3ff] p-6 sm:p-8 text-slate-900 shadow-[0_10px_30px_-12px_rgba(37,83,197,0.1)] dark:border-slate-800 dark:from-[#162138] dark:via-[#131b2e] dark:to-[#182542] dark:text-slate-100 dark:shadow-none">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-blue-100/50 blur-3xl dark:bg-blue-500/10" />
 
         <div className="relative z-10 grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
           <div>
@@ -130,7 +130,7 @@ export default function StaffDashboard() {
               </span>
             </div>
 
-            <h1 className="mt-4 text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900">
+            <h1 className="mt-4 text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-slate-900">
               {greeting}, {displayName}
             </h1>
             <p className="mt-2 max-w-2xl text-xs sm:text-sm leading-relaxed text-slate-500">
@@ -140,28 +140,28 @@ export default function StaffDashboard() {
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <Link
                 to="/individual-jobdesk"
-                className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-xs font-bold text-white shadow-[0_8px_18px_-6px_var(--accent-shadow)] transition hover:bg-[var(--accent-hover)] hover:-translate-y-0.5"
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-xs font-medium text-white shadow-[0_8px_18px_-6px_var(--accent-shadow)] transition hover:bg-[var(--accent-hover)] hover:-translate-y-0.5"
               >
                 Lihat Jobdesk Saya ({activeTasks.length})
               </Link>
               <Link
                 to="/reviews"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-xs transition hover:border-blue-200 hover:text-[var(--accent)] hover:-translate-y-0.5"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-medium text-slate-700 shadow-xs transition hover:border-blue-200 hover:text-[var(--accent)] hover:-translate-y-0.5"
               >
                 Feedback & Review ({waitingReview})
               </Link>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#e3ebff] bg-white p-5 shadow-xs lg:min-w-[320px]">
+          <div className="rounded-2xl border border-[#e3ebff] bg-white p-5 shadow-xs dark:border-slate-700/60 dark:bg-[#111827]/75 lg:min-w-[320px]">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-slate-500">Progress Rata-rata Saya</p>
-              <span className="rounded-full bg-[#eff4ff] px-2 py-0.5 text-[10px] font-bold text-[var(--accent)]">
+              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Progress Rata-rata Saya</p>
+              <span className="rounded-full bg-[#eff4ff] px-2 py-0.5 text-[10px] font-medium text-[var(--accent)] dark:bg-blue-500/15 dark:text-blue-300">
                 {completedTasks}/{personalTasks.length} Selesai
               </span>
             </div>
-            <p className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{averageProgress}%</p>
-            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+            <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">{averageProgress}%</p>
+            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
               <div
                 className="h-full rounded-full bg-[var(--accent)] transition-all duration-700"
                 style={{ width: `${averageProgress}%` }}
@@ -184,7 +184,7 @@ export default function StaffDashboard() {
         <section className="rounded-3xl border border-slate-200/90 bg-white shadow-card overflow-hidden">
           <div className="flex flex-col gap-3 border-b border-slate-100 p-5 sm:p-6 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-slate-900">Prioritas Pekerjaan Saya</h2>
+              <h2 className="text-base sm:text-lg font-semibold text-slate-900">Prioritas Pekerjaan Saya</h2>
               <p className="text-xs text-slate-500">Urutan berdasarkan deadline dan urgensi tugas.</p>
             </div>
             <Link
@@ -210,7 +210,7 @@ export default function StaffDashboard() {
                       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="font-bold text-slate-900 group-hover:text-blue-600 transition text-sm sm:text-base">
+                            <h3 className="font-semibold text-slate-900 group-hover:text-blue-600 transition text-sm sm:text-base">
                               {task.title}
                             </h3>
                             <Badge>{task.priority}</Badge>
@@ -230,7 +230,7 @@ export default function StaffDashboard() {
 
                         <div className="shrink-0 flex items-center lg:flex-col lg:items-end justify-between gap-2">
                           <div className={`rounded-xl border px-3 py-2 text-right ${deadline.color}`}>
-                            <p className="text-xs font-bold">{formatDate(task.deadline)}</p>
+                            <p className="text-xs font-medium">{formatDate(task.deadline)}</p>
                             <p className="text-[11px] font-semibold">{deadline.label}</p>
                           </div>
                           <div className="hidden lg:flex items-center gap-1 text-xs font-semibold text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -251,7 +251,7 @@ export default function StaffDashboard() {
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200">
                   <CheckCircle2 size={28} />
                 </div>
-                <h3 className="mt-3.5 font-bold text-slate-900 text-base">Tidak ada tugas aktif</h3>
+                <h3 className="mt-3.5 font-semibold text-slate-900 text-base">Tidak ada tugas aktif</h3>
                 <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
                   Semua pekerjaan Anda telah selesai atau menunggu penugasan baru.
                 </p>
@@ -269,7 +269,7 @@ export default function StaffDashboard() {
                 <CalendarClock size={20} />
               </div>
               <div>
-                <h2 className="font-bold text-slate-900 text-sm">Status Deadline</h2>
+                <h2 className="font-semibold text-slate-900 text-sm">Status Deadline</h2>
                 <p className="text-xs text-slate-500">
                   {lateTasks ? `${lateTasks} tugas terlambat!` : "Jadwal pengerjaan aman"}
                 </p>
@@ -278,7 +278,7 @@ export default function StaffDashboard() {
             <div className="mt-4 space-y-2.5">
               {priorityTasks.slice(0, 3).map((task) => (
                 <div key={task.id} className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3">
-                  <p className="text-xs font-bold text-slate-900 truncate">{task.title}</p>
+                  <p className="text-xs font-medium text-slate-900 truncate">{task.title}</p>
                   <p className="mt-1 text-[11px] text-slate-500">{formatDate(task.deadline)} • {deadlineInfo(task.deadline).label}</p>
                 </div>
               ))}
@@ -294,11 +294,11 @@ export default function StaffDashboard() {
                   <ClipboardList size={20} />
                 </div>
                 <div>
-                  <h2 className="font-bold text-slate-900 text-sm">Notulen Rapat</h2>
+                  <h2 className="font-semibold text-slate-900 text-sm">Notulen Rapat</h2>
                   <p className="text-xs text-slate-500">{visibleMinutes.length} catatan tersedia</p>
                 </div>
               </div>
-              <Link to="/minutes" className="text-xs font-bold text-blue-600 hover:underline">Buka</Link>
+              <Link to="/minutes" className="text-xs font-medium text-blue-600 hover:underline">Buka</Link>
             </div>
             <div className="mt-4 space-y-2.5">
               {visibleMinutes.slice(0, 3).map((minute) => (
@@ -321,12 +321,12 @@ export default function StaffDashboard() {
                 <Bell size={20} />
               </div>
               <div>
-                <h2 className="font-bold text-slate-900 text-sm">Pengumuman Internal</h2>
+                <h2 className="font-semibold text-slate-900 text-sm">Pengumuman Internal</h2>
                 <p className="text-xs text-slate-500">Kabar terbaru perusahaan</p>
               </div>
             </div>
             <div className="mt-4 rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
-              <p className="font-bold text-slate-900 text-xs">{latestAnnouncement?.title || "Belum ada pengumuman"}</p>
+              <p className="font-semibold text-slate-900 text-xs">{latestAnnouncement?.title || "Belum ada pengumuman"}</p>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
                 {latestAnnouncement?.content || "Data akan muncul setelah pengumuman ditambahkan."}
               </p>

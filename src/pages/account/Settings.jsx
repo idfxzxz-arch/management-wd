@@ -1,10 +1,11 @@
-import { Bell, Building2, Check, Palette, Shield } from "lucide-react";
+import { Bell, Building2, Check, Moon, Palette, Shield, Sun } from "lucide-react";
 import { useState } from "react";
 import { Page } from "../../components/PageShell";
 import { useAppData } from "../../data/AppDataProvider";
 import { getCurrentUser } from "../../utils/auth";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 import { APP_THEMES, validTheme } from "../../utils/themes";
+import { useColorMode } from "../../utils/colorMode";
 
 export default function Settings() {
   const user = getCurrentUser();
@@ -63,6 +64,7 @@ export default function Settings() {
       {loading && <div className="surface-panel p-4 text-sm text-slate-500">Memuat data...</div>}
       {error && <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-700">{error}</div>}
       {message && <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">{message}</div>}
+      <AppearancePicker />
       <ThemePicker
         selected={selectedTheme}
         saving={savingKey === "theme"}
@@ -77,6 +79,52 @@ export default function Settings() {
         ))}
       </div>
     </Page>
+  );
+}
+
+function AppearancePicker() {
+  const [mode, setMode] = useColorMode();
+
+  return (
+    <section className="surface-panel p-5 sm:p-6">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="flex items-start gap-4">
+          <div className="rounded-xl bg-navy-50 p-3 text-navy-700 dark:bg-blue-500/15 dark:text-blue-300">
+            {mode === "dark" ? <Moon size={22} /> : <Sun size={22} />}
+          </div>
+          <div>
+            <h2 className="font-semibold text-slate-900 dark:text-slate-100">Mode Tampilan</h2>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              Pilih tampilan Light Mode atau Dark Mode untuk kenyamanan mata Anda.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-900">
+          <button
+            type="button"
+            onClick={() => setMode("light")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition ${
+              mode === "light"
+                ? "bg-white text-slate-900 shadow-xs"
+                : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+            }`}
+          >
+            <Sun size={14} /> Light
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("dark")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition ${
+              mode === "dark"
+                ? "bg-[var(--accent)] text-white shadow-xs"
+                : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+            }`}
+          >
+            <Moon size={14} /> Dark
+          </button>
+        </div>
+      </div>
+    </section>
   );
 }
 

@@ -13,12 +13,12 @@ export default function ProgressBar({ value = 0, showLabel = true, size = "md" }
   return (
     <div className="w-full">
       {showLabel && (
-        <div className="mb-1.5 flex items-center justify-between text-xs font-semibold">
+        <div className="mb-1.5 flex items-center justify-between text-xs font-medium">
           <span className="text-slate-400">Progress Pengerjaan</span>
-          <span className="font-bold text-slate-800">{numValue}%</span>
+          <span className="font-semibold text-slate-800 dark:text-slate-200">{numValue}%</span>
         </div>
       )}
-      <div className={`w-full overflow-hidden rounded-full bg-slate-100 ${heightClass}`}>
+      <div className={`w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 ${heightClass}`}>
         <div
           className={`h-full rounded-full ${barColor} transition-all duration-500 ease-out`}
           style={{ width: `${numValue}%` }}

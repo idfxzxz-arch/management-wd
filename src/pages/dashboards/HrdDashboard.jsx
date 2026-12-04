@@ -56,8 +56,8 @@ export default function HrdDashboard() {
       {error && <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-700 shadow-sm">{error}</div>}
 
       {/* Hero Welcome Banner */}
-      <section className="relative overflow-hidden rounded-3xl border border-[#dce6ff] bg-gradient-to-br from-[#f6f8ff] via-white to-[#eef3ff] p-6 sm:p-8 text-slate-900 shadow-[0_10px_30px_-12px_rgba(37,83,197,0.1)]">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-blue-100/50 blur-3xl" />
+      <section className="relative overflow-hidden rounded-3xl border border-[#dce6ff] bg-gradient-to-br from-[#f6f8ff] via-white to-[#eef3ff] p-6 sm:p-8 text-slate-900 shadow-[0_10px_30px_-12px_rgba(37,83,197,0.1)] dark:border-slate-800 dark:from-[#162138] dark:via-[#131b2e] dark:to-[#182542] dark:text-slate-100 dark:shadow-none">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-blue-100/50 blur-3xl dark:bg-blue-500/10" />
 
         <div className="relative z-10 grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
           <div>
@@ -70,7 +70,7 @@ export default function HrdDashboard() {
               </span>
             </div>
 
-            <h1 className="mt-4 text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900">
+            <h1 className="mt-4 text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-slate-900">
               Halo, {user?.name || "HRD"}
             </h1>
             <p className="mt-2 max-w-2xl text-xs sm:text-sm leading-relaxed text-slate-500">
@@ -80,13 +80,13 @@ export default function HrdDashboard() {
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <Link
                 to="/employees"
-                className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-xs font-bold text-white shadow-[0_8px_18px_-6px_var(--accent-shadow)] transition hover:bg-[var(--accent-hover)] hover:-translate-y-0.5"
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-xs font-medium text-white shadow-[0_8px_18px_-6px_var(--accent-shadow)] transition hover:bg-[var(--accent-hover)] hover:-translate-y-0.5"
               >
                 <Users size={15} /> Data Staf
               </Link>
               <Link
                 to="/announcements"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-xs transition hover:border-blue-200 hover:text-[var(--accent)] hover:-translate-y-0.5"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-medium text-slate-700 shadow-xs transition hover:border-blue-200 hover:text-[var(--accent)] hover:-translate-y-0.5"
               >
                 <Megaphone size={15} /> Buat Pengumuman
               </Link>
@@ -94,16 +94,16 @@ export default function HrdDashboard() {
           </div>
 
           {/* Quick Composition Stats */}
-          <div className="space-y-4 rounded-2xl border border-[#e3ebff] bg-white p-5 shadow-xs lg:min-w-[340px]">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Ringkasan Kepegawaian</p>
+          <div className="space-y-4 rounded-2xl border border-[#e3ebff] bg-white p-5 shadow-xs dark:border-slate-700/60 dark:bg-[#111827]/75 lg:min-w-[340px]">
+            <p className="text-xs font-medium uppercase tracking-wider text-slate-400">Ringkasan Kepegawaian</p>
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-center">
                 <p className="text-xs text-slate-500">Karyawan Aktif</p>
-                <p className="mt-1 text-2xl font-extrabold text-slate-900">{activeRate}%</p>
+                <p className="mt-1 text-2xl font-semibold text-slate-900">{activeRate}%</p>
               </div>
               <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-center">
                 <p className="text-xs text-slate-500">Komposisi Magang</p>
-                <p className="mt-1 text-2xl font-extrabold text-slate-900">{internRate}%</p>
+                <p className="mt-1 text-2xl font-semibold text-slate-900">{internRate}%</p>
               </div>
             </div>
             <div className="space-y-2">
@@ -128,10 +128,10 @@ export default function HrdDashboard() {
         <section className="rounded-3xl border border-slate-200/90 bg-white shadow-card overflow-hidden">
           <div className="flex flex-col gap-2 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-base font-bold text-slate-900">Struktur & Anggota Per Divisi</h2>
+              <h2 className="text-base font-semibold text-slate-900">Struktur & Anggota Per Divisi</h2>
               <p className="text-xs text-slate-500">Distribusi staf aktif, staff, dan magang di setiap divisi.</p>
             </div>
-            <Link className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline" to="/divisions">
+            <Link className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline" to="/divisions">
               Kelola Divisi <ChevronRight size={14} />
             </Link>
           </div>
@@ -152,10 +152,10 @@ export default function HrdDashboard() {
         <section className="rounded-3xl border border-slate-200/90 bg-white shadow-card overflow-hidden">
           <div className="flex flex-col gap-2 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-base font-bold text-slate-900">Laporan Kerja Terbaru</h2>
+              <h2 className="text-base font-semibold text-slate-900">Laporan Kerja Terbaru</h2>
               <p className="text-xs text-slate-500">Aktivitas laporan mingguan dari tim.</p>
             </div>
-            <Link className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline" to="/reports">
+            <Link className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline" to="/reports">
               Semua Laporan <ChevronRight size={14} />
             </Link>
           </div>
@@ -169,7 +169,7 @@ export default function HrdDashboard() {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-slate-900">{report.staff}</p>
+                      <p className="truncate text-xs font-medium text-slate-900">{report.staff}</p>
                       <p className="mt-0.5 text-[11px] text-slate-500">{report.week} - {divisionName(report.divisionId)}</p>
                     </div>
                     <Badge>{report.status}</Badge>
@@ -203,7 +203,7 @@ function Progress({ label, value }) {
     <div>
       <div className="mb-1 flex items-center justify-between gap-3 text-xs text-slate-600">
         <span className="font-medium">{label}</span>
-        <span className="font-bold text-slate-900">{value}%</span>
+        <span className="font-semibold text-slate-900">{value}%</span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-slate-100">
         <div className="h-full rounded-full bg-[var(--accent)]" style={{ width }} />
@@ -218,7 +218,7 @@ function EmptyState({ icon: Icon, title, text }) {
       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
         <Icon size={20} />
       </div>
-      <h3 className="mt-3 text-xs font-bold text-slate-900">{title}</h3>
+      <h3 className="mt-3 text-xs font-medium text-slate-900">{title}</h3>
       <p className="mt-0.5 text-xs text-slate-500">{text}</p>
     </div>
   );
@@ -236,7 +236,7 @@ function QuickLink({ icon: Icon, label, detail, to }) {
             <Icon size={20} />
           </div>
           <div className="min-w-0">
-            <p className="truncate text-xs font-bold text-slate-900 group-hover:text-blue-600 transition">{label}</p>
+            <p className="truncate text-xs font-medium text-slate-900 group-hover:text-blue-600 transition">{label}</p>
             <p className="mt-0.5 text-[11px] text-slate-500 truncate">{detail}</p>
           </div>
         </div>

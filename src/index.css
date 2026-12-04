@@ -53,7 +53,7 @@ body {
   color: #1e293b;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  font-family: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
   background-image:
     radial-gradient(circle at 12% 18%, rgba(255, 255, 255, 0.7) 0%, transparent 32%),
     radial-gradient(circle at 88% 82%, rgba(9, 68, 246, 0.06) 0%, transparent 36%);
@@ -266,8 +266,8 @@ button {
 
 /* Section Title */
 .section-title {
-  font-weight: 800;
-  letter-spacing: -0.025em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   color: #0f172a;
 }
 
@@ -286,7 +286,7 @@ button {
 .form-label {
   color: #475569;
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .form-control {
@@ -335,7 +335,7 @@ textarea.form-control {
   border-radius: 0.85rem;
   background-color: var(--accent);
   padding: 0.625rem 1.35rem;
-  font-weight: 600;
+  font-weight: 500;
   color: #ffffff;
   transition: all 180ms ease;
   border: none;
@@ -374,3 +374,183 @@ textarea.form-control {
 .accent-text {
   color: var(--accent);
 }
+
+/* ============================================================
+   DARK MODE SUPPORT (html.dark)
+   ============================================================ */
+html.dark body {
+  background-color: #090e1a;
+  color: #e2e8f0;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(37, 83, 197, 0.12) 0%, transparent 36%),
+    radial-gradient(circle at 88% 82%, rgba(37, 83, 197, 0.08) 0%, transparent 38%);
+}
+
+html.dark .app-bg {
+  background-color: #090e1a;
+  background-image:
+    radial-gradient(circle at 85% 5%, rgba(37, 83, 197, 0.12), transparent 28rem),
+    linear-gradient(180deg, #090e1a 0%, #0d1424 100%);
+}
+
+html.dark .sidebar-shell {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 72%, #090e1a) 0%,
+    color-mix(in srgb, var(--accent-deep) 78%, #070b14) 100%
+  );
+}
+
+html.dark .sidebar-active-pill {
+  background-color: #111827;
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.45);
+}
+
+html.dark .sidebar-shell a[aria-current="page"] {
+  color: #93c5fd;
+}
+
+html.dark .glass-nav {
+  background-color: rgba(17, 24, 39, 0.88);
+}
+
+html.dark .glass-card {
+  background-color: rgba(21, 30, 49, 0.86);
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+html.dark .surface-panel {
+  background-color: #151e31;
+  border-color: rgba(148, 163, 184, 0.14);
+  box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.35);
+}
+
+html.dark .surface-panel:hover {
+  border-color: rgba(148, 163, 184, 0.24);
+  box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.45);
+}
+
+html.dark .section-title {
+  color: #f8fafc;
+}
+
+html.dark .form-label {
+  color: #cbd5e1;
+}
+
+html.dark .form-control {
+  background-color: #0f172a;
+  border-color: rgba(148, 163, 184, 0.2);
+  color: #f1f5f9;
+}
+
+html.dark .form-control::placeholder {
+  color: #64748b;
+}
+
+html.dark .form-control:disabled {
+  background-color: #1e293b;
+  color: #64748b;
+}
+
+html.dark .floating-row td {
+  background-color: #151e31;
+  border-top-color: rgba(148, 163, 184, 0.12);
+  border-bottom-color: rgba(148, 163, 184, 0.12);
+  color: #cbd5e1;
+}
+
+html.dark .floating-row td:first-child {
+  border-left-color: rgba(148, 163, 184, 0.12);
+}
+
+html.dark .floating-row td:last-child {
+  border-right-color: rgba(148, 163, 184, 0.12);
+}
+
+html.dark .floating-row:hover,
+html.dark .floating-row.is-active {
+  filter: drop-shadow(0 12px 22px rgba(37, 83, 197, 0.35));
+}
+
+html.dark .floating-row:hover td,
+html.dark .floating-row.is-active td {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+/* Low-specificity dark-mode fallbacks for pages using standard light utility classes */
+:where(html.dark) main :where(.bg-white, .bg-white\/95, .bg-white\/92) {
+  background-color: #151e31;
+}
+
+:where(html.dark) main :where(.bg-slate-50, .bg-slate-50\/95, .bg-slate-50\/80, .bg-slate-50\/70, .bg-slate-50\/60, .bg-slate-50\/50, .bg-slate-50\/45, .bg-slate-100) {
+  background-color: #111827;
+}
+
+:where(html.dark) main :where(.text-slate-900, .text-slate-800) {
+  color: #f1f5f9;
+}
+
+:where(html.dark) main :where(.text-slate-700, .text-slate-600) {
+  color: #cbd5e1;
+}
+
+:where(html.dark) main :where(.text-slate-500, .text-slate-400) {
+  color: #94a3b8;
+}
+
+:where(html.dark) main :where(.border-slate-200, .border-slate-200\/90, .border-slate-200\/80, .border-slate-100) {
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+:where(html.dark) main :where(.divide-slate-100) > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(148, 163, 184, 0.12);
+}
+
+:where(html.dark) main :where(.bg-amber-50, .bg-amber-50\/70, .bg-amber-50\/60) {
+  background-color: rgba(245, 158, 11, 0.12);
+}
+:where(html.dark) main :where(.text-amber-900, .text-amber-800, .text-amber-700) {
+  color: #fcd34d;
+}
+:where(html.dark) main :where(.border-amber-200, .border-amber-100) {
+  border-color: rgba(245, 158, 11, 0.25);
+}
+
+:where(html.dark) main :where(.bg-rose-50, .bg-rose-50\/60, .bg-rose-50\/40, .bg-red-50) {
+  background-color: rgba(244, 63, 94, 0.12);
+}
+:where(html.dark) main :where(.text-rose-800, .text-rose-700, .text-red-700) {
+  color: #fda4af;
+}
+:where(html.dark) main :where(.border-rose-200, .border-rose-100, .border-red-200) {
+  border-color: rgba(244, 63, 94, 0.25);
+}
+
+:where(html.dark) main :where(.bg-emerald-50, .bg-emerald-50\/60) {
+  background-color: rgba(16, 185, 129, 0.12);
+}
+:where(html.dark) main :where(.text-emerald-800, .text-emerald-700) {
+  color: #6ee7b7;
+}
+:where(html.dark) main :where(.border-emerald-200, .border-emerald-100) {
+  border-color: rgba(16, 185, 129, 0.25);
+}
+
+:where(html.dark) main :where(.bg-blue-50, .bg-blue-50\/80, .bg-\[\#eff4ff\], .bg-\[\#eef3ff\]) {
+  background-color: rgba(37, 83, 197, 0.16);
+}
+:where(html.dark) main :where(.text-blue-700, .text-blue-600) {
+  color: #93c5fd;
+}
+:where(html.dark) main :where(.border-blue-200, .border-blue-100) {
+  border-color: rgba(96, 165, 250, 0.25);
+}
+
+:where(html.dark) main select option {
+  background-color: #151e31;
+  color: #f1f5f9;
+}
+

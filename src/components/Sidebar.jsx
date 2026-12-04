@@ -125,8 +125,8 @@ export default function Sidebar({ user, open, onClose }) {
               <img className="h-full w-full object-contain" src="/wd-group-logo.jpeg" alt="Logo WD Group" />
             </div>
             <div>
-              <span className="block text-[17px] font-extrabold tracking-tight text-white">WD Group</span>
-              <span className="block text-[10px] font-medium text-white/65">Internal System</span>
+              <span className="block text-[16px] font-semibold tracking-tight text-white">WD Group</span>
+              <span className="block text-[10px] font-normal text-white/65">Internal System</span>
             </div>
           </div>
           <button
@@ -159,7 +159,7 @@ export default function Sidebar({ user, open, onClose }) {
 
             return (
               <div key={group.group} className="space-y-1">
-                <p className="px-3.5 text-[10px] font-bold tracking-[0.14em] text-white/45 uppercase">
+                <p className="px-3.5 text-[10px] font-medium tracking-[0.14em] text-white/45 uppercase">
                   {group.group}
                 </p>
                 <div className="space-y-0.5 pt-1">
@@ -171,8 +171,8 @@ export default function Sidebar({ user, open, onClose }) {
                       className={({ isActive }) =>
                         `group relative z-10 flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] transition-colors duration-200 ${
                           isActive
-                            ? "font-bold text-[var(--accent)]"
-                            : "font-medium text-white/80 hover:bg-white/10 hover:text-white"
+                            ? "font-medium text-[var(--accent)]"
+                            : "font-normal text-white/80 hover:bg-white/10 hover:text-white"
                         }`
                       }
                     >
@@ -201,12 +201,12 @@ export default function Sidebar({ user, open, onClose }) {
         <div className="shrink-0 border-t border-white/10 px-4 pb-4 pt-3">
           <div className="flex items-center justify-between gap-2 rounded-2xl bg-white/10 px-3 py-2.5 backdrop-blur-sm">
             <div className="flex min-w-0 items-center gap-2.5">
-              <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-xs font-extrabold text-[var(--accent)] shadow-sm">
+              <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-xs font-semibold text-[var(--accent)] shadow-sm">
                 {user?.name ? user.name.charAt(0).toUpperCase() : "U"}
                 <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[var(--accent-deep)]" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold text-white">{user?.name || "User"}</p>
+                <p className="truncate text-xs font-medium text-white">{user?.name || "User"}</p>
                 <p className="truncate text-[10px] text-white/70">{user?.role || "Staff"}</p>
               </div>
             </div>

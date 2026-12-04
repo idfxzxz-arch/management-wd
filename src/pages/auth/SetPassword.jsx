@@ -61,20 +61,20 @@ export default function SetPassword() {
   return (
     <AuthLayout>
       <div className="app-bg flex min-h-screen items-center justify-center px-4">
-        <form onSubmit={submit} className="w-full max-w-md rounded-3xl border border-white/80 bg-white p-6 shadow-[0_24px_60px_-15px_rgba(15,35,95,0.12)] sm:p-8">
+        <form onSubmit={submit} className="w-full max-w-md rounded-3xl border border-white/80 bg-white p-6 shadow-[0_24px_60px_-15px_rgba(15,35,95,0.12)] dark:border-slate-800 dark:bg-[#151e31] sm:p-8">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#eef3ff] text-[var(--accent)]">
               <Lock size={22} />
             </div>
             <div>
-              <h1 className="text-xl font-extrabold text-slate-900">Buat Password Baru</h1>
+              <h1 className="text-xl font-semibold text-slate-900">Buat Password Baru</h1>
               <p className="text-sm text-slate-400">{current.email}</p>
             </div>
           </div>
 
           {message && <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">{message}</div>}
 
-          <label className="mt-5 block text-xs font-bold uppercase tracking-wider text-slate-500" htmlFor="password">Password Baru</label>
+          <label className="mt-5 block text-xs font-medium uppercase tracking-wider text-slate-500" htmlFor="password">Password Baru</label>
           <input
             id="password"
             className="form-control mt-2"
@@ -84,7 +84,7 @@ export default function SetPassword() {
             autoComplete="new-password"
           />
 
-          <label className="mt-4 block text-xs font-bold uppercase tracking-wider text-slate-500" htmlFor="confirm">Konfirmasi Password</label>
+          <label className="mt-4 block text-xs font-medium uppercase tracking-wider text-slate-500" htmlFor="confirm">Konfirmasi Password</label>
           <input
             id="confirm"
             className="form-control mt-2"
@@ -94,7 +94,7 @@ export default function SetPassword() {
             autoComplete="new-password"
           />
 
-          <button disabled={saving} className="mt-6 w-full rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-bold text-white shadow-[0_10px_24px_-6px_var(--accent-shadow)] transition hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-70">
+          <button disabled={saving} className="mt-6 w-full rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-white shadow-[0_10px_24px_-6px_var(--accent-shadow)] transition hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-70">
             {saving ? "Menyimpan..." : "Simpan Password"}
           </button>
           <button type="button" onClick={signOut} className="mt-3 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">

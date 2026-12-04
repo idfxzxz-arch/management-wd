@@ -72,7 +72,7 @@ function TaskStatusChart({ done, inProgress, late }) {
           <BarChart3 size={20} />
         </div>
         <div>
-          <h2 className="text-base font-bold text-slate-900">Komposisi Status Tugas</h2>
+          <h2 className="text-base font-semibold text-slate-900">Komposisi Status Tugas</h2>
           <p className="text-xs text-slate-500">Distribusi seluruh pekerjaan perusahaan.</p>
         </div>
       </div>
@@ -84,7 +84,7 @@ function TaskStatusChart({ done, inProgress, late }) {
           aria-label={`${done} tugas selesai, ${inProgress} dalam proses, ${late} terlambat`}
         >
           <div className="absolute inset-[20px] flex flex-col items-center justify-center rounded-full bg-white shadow-inner">
-            <span className="text-3xl font-black tracking-tight text-slate-900">{total}</span>
+            <span className="text-3xl font-semibold tracking-tight text-slate-900">{total}</span>
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Tugas</span>
           </div>
         </div>
@@ -95,7 +95,7 @@ function TaskStatusChart({ done, inProgress, late }) {
                 <span className="h-3 w-3 rounded-full shadow-sm" style={{ backgroundColor: item.color }} />
                 <span className="text-xs font-semibold text-slate-700">{item.label}</span>
               </div>
-              <span className="text-sm font-extrabold text-slate-900">{item.value}</span>
+              <span className="text-sm font-semibold text-slate-900">{item.value}</span>
             </div>
           ))}
         </div>
@@ -124,21 +124,21 @@ function DivisionPerformanceChart({ divisions, tasks }) {
             <TrendingUp size={20} />
           </div>
           <div>
-            <h2 className="text-base font-bold text-slate-900">Performa Divisi</h2>
+            <h2 className="text-base font-semibold text-slate-900">Performa Divisi</h2>
             <p className="text-xs text-slate-500">Rata-rata progres tugas per divisi.</p>
           </div>
         </div>
-        <Link to="/divisions" className="text-xs font-bold text-blue-600 hover:underline">Lihat Semua</Link>
+        <Link to="/divisions" className="text-xs font-medium text-blue-600 hover:underline">Lihat Semua</Link>
       </div>
       <div className="mt-5 space-y-3">
         {rows.map((division) => (
           <div key={division.id} className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 transition hover:border-blue-200">
             <div className="mb-2 flex items-center justify-between gap-3 text-xs">
               <div className="min-w-0">
-                <p className="truncate font-bold text-slate-900">{division.name}</p>
+                <p className="truncate font-semibold text-slate-900">{division.name}</p>
                 <p className="text-[11px] text-slate-500">{division.taskCount} tugas • {division.late} terlambat</p>
               </div>
-              <span className="font-extrabold text-blue-700 text-sm">{division.value}%</span>
+              <span className="font-semibold text-blue-700 text-sm">{division.value}%</span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-slate-200/80">
               <div
@@ -208,8 +208,8 @@ export default function OwnerDashboard() {
       )}
 
       {/* Hero Welcome Banner */}
-      <section className="relative overflow-hidden rounded-3xl border border-[#dce6ff] bg-gradient-to-br from-[#f6f8ff] via-white to-[#eef3ff] p-6 sm:p-8 text-slate-900 shadow-[0_10px_30px_-12px_rgba(37,83,197,0.1)]">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-blue-100/50 blur-3xl" />
+      <section className="relative overflow-hidden rounded-3xl border border-[#dce6ff] bg-gradient-to-br from-[#f6f8ff] via-white to-[#eef3ff] p-6 sm:p-8 text-slate-900 shadow-[0_10px_30px_-12px_rgba(37,83,197,0.1)] dark:border-slate-800 dark:from-[#162138] dark:via-[#131b2e] dark:to-[#182542] dark:text-slate-100 dark:shadow-none">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-blue-100/50 blur-3xl dark:bg-blue-500/10" />
 
         <div className="relative z-10 grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
           <div>
@@ -222,7 +222,7 @@ export default function OwnerDashboard() {
               </span>
             </div>
 
-            <h1 className="mt-4 text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900">{roleTitle}</h1>
+            <h1 className="mt-4 text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-slate-900">{roleTitle}</h1>
             <p className="mt-2 max-w-2xl text-xs sm:text-sm leading-relaxed text-slate-500">
               Ringkasan kondisi perusahaan, pemantauan performa divisi, serta kontrol keputusan tugas dan review secara menyeluruh.
             </p>
@@ -230,13 +230,13 @@ export default function OwnerDashboard() {
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <Link
                 to="/division-jobdesk"
-                className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-xs font-bold text-white shadow-[0_8px_18px_-6px_var(--accent-shadow)] transition hover:bg-[var(--accent-hover)] hover:-translate-y-0.5"
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-xs font-medium text-white shadow-[0_8px_18px_-6px_var(--accent-shadow)] transition hover:bg-[var(--accent-hover)] hover:-translate-y-0.5"
               >
                 + Buat Jobdesk
               </Link>
               <Link
                 to="/reviews"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-xs transition hover:border-blue-200 hover:text-[var(--accent)] hover:-translate-y-0.5"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-medium text-slate-700 shadow-xs transition hover:border-blue-200 hover:text-[var(--accent)] hover:-translate-y-0.5"
               >
                 Review Pengumpulan ({reviewQueueCount})
               </Link>
@@ -244,15 +244,15 @@ export default function OwnerDashboard() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 lg:min-w-[380px]">
-            <div className="rounded-2xl border border-[#e3ebff] bg-white p-4 shadow-xs transition hover:border-blue-200">
+            <div className="rounded-2xl border border-[#e3ebff] bg-white p-4 shadow-xs transition hover:border-blue-200 dark:border-slate-700/60 dark:bg-[#111827]/75 dark:hover:border-blue-500/40">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-slate-500">Progress Perusahaan</p>
-                <span className="rounded-full bg-[#eff4ff] px-2 py-0.5 text-[10px] font-bold text-[var(--accent)]">
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Progress Perusahaan</p>
+                <span className="rounded-full bg-[#eff4ff] px-2 py-0.5 text-[10px] font-medium text-[var(--accent)] dark:bg-blue-500/15 dark:text-blue-300">
                   {done}/{tasks.length} Selesai
                 </span>
               </div>
-              <p className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{progress}%</p>
-              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+              <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">{progress}%</p>
+              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                 <div
                   className="h-full rounded-full bg-[var(--accent)] transition-all duration-700"
                   style={{ width: `${progress}%` }}
@@ -260,14 +260,14 @@ export default function OwnerDashboard() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[#e3ebff] bg-white p-4 shadow-xs transition hover:border-blue-200">
+            <div className="rounded-2xl border border-[#e3ebff] bg-white p-4 shadow-xs transition hover:border-blue-200 dark:border-slate-700/60 dark:bg-[#111827]/75 dark:hover:border-blue-500/40">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-slate-500">Perlu Keputusan</p>
-                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Perlu Keputusan</p>
+                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
                   Action Required
                 </span>
               </div>
-              <p className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{needsAttention}</p>
+              <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">{needsAttention}</p>
               <p className="mt-2 text-[11px] text-slate-400">
                 {late} terlambat • {reviewQueueCount} antrian review
               </p>
@@ -297,12 +297,12 @@ export default function OwnerDashboard() {
         <section className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-card sm:p-6">
           <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-base font-bold text-slate-900">Butuh Perhatian Management</h2>
+              <h2 className="text-base font-semibold text-slate-900">Butuh Perhatian Management</h2>
               <p className="text-xs text-slate-500">Tugas yang terlambat atau revisi yang perlu supervisi.</p>
             </div>
             <Link
               to="/division-jobdesk"
-              className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline"
             >
               Lihat Jobdesk <ChevronRight size={14} />
             </Link>
@@ -315,7 +315,7 @@ export default function OwnerDashboard() {
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-bold text-slate-900 text-xs sm:text-sm">{task.title}</h3>
+                          <h3 className="font-semibold text-slate-900 text-xs sm:text-sm">{task.title}</h3>
                           <Badge>{task.status}</Badge>
                           <Badge>{task.priority}</Badge>
                         </div>
@@ -324,7 +324,7 @@ export default function OwnerDashboard() {
                         </p>
                       </div>
                       <div className="shrink-0 rounded-xl border border-white bg-white px-3 py-1.5 text-right shadow-sm">
-                        <p className="font-bold text-xs text-slate-900">{formatDate(task.deadline)}</p>
+                        <p className="font-semibold text-xs text-slate-900">{formatDate(task.deadline)}</p>
                         <p className={`text-[11px] font-semibold ${daysUntil(task.deadline) < 0 ? "text-rose-600" : "text-slate-500"}`}>
                           {deadlineLabel(task.deadline)}
                         </p>
@@ -338,7 +338,7 @@ export default function OwnerDashboard() {
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
                   <ShieldCheck size={24} />
                 </div>
-                <h3 className="mt-2 text-xs font-bold text-slate-900">Kondisi Aman</h3>
+                <h3 className="mt-2 text-xs font-medium text-slate-900">Kondisi Aman</h3>
                 <p className="mt-0.5 text-[11px] text-slate-500">Tidak ada tugas terlambat atau revisi aktif.</p>
               </div>
             )}
@@ -353,11 +353,11 @@ export default function OwnerDashboard() {
                 <FileCheck2 size={20} />
               </div>
               <div>
-                <h2 className="text-base font-bold text-slate-900">Antrian Review</h2>
+                <h2 className="text-base font-semibold text-slate-900">Antrian Review</h2>
                 <p className="text-xs text-slate-500">Drive yang menunggu approval</p>
               </div>
             </div>
-            <Link to="/reviews" className="text-xs font-bold text-blue-600 hover:underline">Buka Semua</Link>
+            <Link to="/reviews" className="text-xs font-medium text-blue-600 hover:underline">Buka Semua</Link>
           </div>
 
           <div className="mt-4 space-y-2.5">
@@ -370,7 +370,7 @@ export default function OwnerDashboard() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-slate-900">{row.taskTitle}</p>
+                      <p className="truncate text-xs font-medium text-slate-900">{row.taskTitle}</p>
                       <p className="mt-0.5 text-[11px] text-slate-500">{row.staffName} • {formatDate(row.deadline)}</p>
                     </div>
                     <Badge>{row.status}</Badge>
@@ -390,10 +390,10 @@ export default function OwnerDashboard() {
       <section className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-card sm:p-6">
         <div className="flex flex-col gap-2 border-b border-slate-100 pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="text-base font-bold text-slate-900">Aktivitas Terbaru</h2>
+            <h2 className="text-base font-semibold text-slate-900">Aktivitas Terbaru</h2>
             <p className="text-xs text-slate-500">Pembaruan terakhir dari sistem dan tindakan tim.</p>
           </div>
-          <Link to="/activity-log" className="text-xs font-bold text-blue-600 hover:underline">
+          <Link to="/activity-log" className="text-xs font-medium text-blue-600 hover:underline">
             Lihat Log Lengkap
           </Link>
         </div>
@@ -403,7 +403,7 @@ export default function OwnerDashboard() {
             return (
               <div key={log.id} className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-3.5 transition hover:border-blue-200">
                 <p className="text-xs leading-relaxed text-slate-700">
-                  <span className="font-bold text-slate-900">{log.actor}</span> {log.action}
+                  <span className="font-semibold text-slate-900">{log.actor}</span> {log.action}
                 </p>
                 <div className="mt-2.5 flex items-center justify-between gap-3">
                   <span className="text-[11px] text-slate-400">{log.time}</span>

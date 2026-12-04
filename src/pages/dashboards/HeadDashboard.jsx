@@ -46,8 +46,8 @@ const daysUntil = (date) => {
 const deadlineInfo = (date) => {
   const remaining = daysUntil(date);
   if (remaining === null) return { label: "Tanpa deadline", color: "bg-slate-100 text-slate-600 border-slate-200" };
-  if (remaining < 0) return { label: `Terlambat ${Math.abs(remaining)} hari`, color: "bg-rose-50 text-rose-700 border-rose-200 shadow-sm font-bold ring-1 ring-rose-300/60" };
-  if (remaining === 0) return { label: "Deadline Hari Ini", color: "bg-amber-50 text-amber-700 border-amber-200 font-bold ring-1 ring-amber-300/60" };
+  if (remaining < 0) return { label: `Terlambat ${Math.abs(remaining)} hari`, color: "bg-rose-50 text-rose-700 border-rose-200 shadow-sm font-semibold ring-1 ring-rose-300/60" };
+  if (remaining === 0) return { label: "Deadline Hari Ini", color: "bg-amber-50 text-amber-700 border-amber-200 font-semibold ring-1 ring-amber-300/60" };
   if (remaining === 1) return { label: "Besok", color: "bg-amber-50 text-amber-600 border-amber-200 font-medium" };
   return { label: `${remaining} hari lagi`, color: "bg-blue-50 text-blue-700 border-blue-200" };
 };
@@ -55,15 +55,15 @@ const deadlineInfo = (date) => {
 const attentionCardBorder = (task) => {
   const remaining = daysUntil(task.deadline);
   if (task.status === "Terlambat" || (remaining !== null && remaining < 0)) {
-    return "border-rose-200/90 bg-gradient-to-r from-rose-50/40 via-white to-white hover:border-rose-300";
+    return "border-rose-200/90 bg-gradient-to-r from-rose-50/40 via-white to-white hover:border-rose-300 dark:border-rose-500/30 dark:from-rose-950/30 dark:via-[#151e31] dark:to-[#151e31] dark:hover:border-rose-400/50";
   }
   if (task.status === "Revisi" || task.approval === "Revisi") {
-    return "border-amber-200/90 bg-gradient-to-r from-amber-50/40 via-white to-white hover:border-amber-300";
+    return "border-amber-200/90 bg-gradient-to-r from-amber-50/40 via-white to-white hover:border-amber-300 dark:border-amber-500/30 dark:from-amber-950/30 dark:via-[#151e31] dark:to-[#151e31] dark:hover:border-amber-400/50";
   }
   if (task.status === "Selesai" || task.approval === "Approved") {
-    return "border-emerald-200/90 bg-gradient-to-r from-emerald-50/40 via-white to-white hover:border-emerald-300";
+    return "border-emerald-200/90 bg-gradient-to-r from-emerald-50/40 via-white to-white hover:border-emerald-300 dark:border-emerald-500/30 dark:from-emerald-950/30 dark:via-[#151e31] dark:to-[#151e31] dark:hover:border-emerald-400/50";
   }
-  return "border-slate-200/90 bg-white hover:border-blue-300";
+  return "border-slate-200/90 bg-white hover:border-blue-300 dark:border-slate-700/70 dark:bg-[#151e31] dark:hover:border-blue-500/40";
 };
 
 function getGreeting() {
@@ -142,8 +142,8 @@ export default function HeadDashboard() {
       )}
 
       {/* Hero Welcome Banner */}
-      <section className="relative overflow-hidden rounded-3xl border border-[#dce6ff] bg-gradient-to-br from-[#f6f8ff] via-white to-[#eef3ff] p-6 sm:p-8 text-slate-900 shadow-[0_10px_30px_-12px_rgba(37,83,197,0.1)]">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-blue-100/50 blur-3xl" />
+      <section className="relative overflow-hidden rounded-3xl border border-[#dce6ff] bg-gradient-to-br from-[#f6f8ff] via-white to-[#eef3ff] p-6 sm:p-8 text-slate-900 shadow-[0_10px_30px_-12px_rgba(37,83,197,0.1)] dark:border-slate-800 dark:from-[#162138] dark:via-[#131b2e] dark:to-[#182542] dark:text-slate-100 dark:shadow-none">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-blue-100/50 blur-3xl dark:bg-blue-500/10" />
 
         <div className="relative z-10 grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
           <div>
@@ -156,7 +156,7 @@ export default function HeadDashboard() {
               </span>
             </div>
 
-            <h1 className="mt-4 text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900">
+            <h1 className="mt-4 text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-slate-900">
               {greeting}, {user.name}
             </h1>
             <p className="mt-1 text-base font-semibold text-[var(--accent)]">
@@ -169,13 +169,13 @@ export default function HeadDashboard() {
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <Link
                 to="/division-jobdesk"
-                className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-xs font-bold text-white shadow-[0_8px_18px_-6px_var(--accent-shadow)] transition hover:bg-[var(--accent-hover)] hover:-translate-y-0.5"
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-xs font-medium text-white shadow-[0_8px_18px_-6px_var(--accent-shadow)] transition hover:bg-[var(--accent-hover)] hover:-translate-y-0.5"
               >
                 + Kelola Jobdesk
               </Link>
               <Link
                 to="/reviews"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-xs transition hover:border-blue-200 hover:text-[var(--accent)] hover:-translate-y-0.5"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-medium text-slate-700 shadow-xs transition hover:border-blue-200 hover:text-[var(--accent)] hover:-translate-y-0.5"
               >
                 <ClipboardCheck size={15} />
                 Review Pengumpulan ({reviewStats.waitingReview + reviewStats.resentRevision})
@@ -186,15 +186,15 @@ export default function HeadDashboard() {
           {/* Quick Metrics Cards */}
           <div className="grid gap-3 sm:grid-cols-2 lg:min-w-[380px]">
             {/* Metric 1: Progress */}
-            <div className="rounded-2xl border border-[#e3ebff] bg-white p-4 shadow-xs transition hover:border-blue-200">
+            <div className="rounded-2xl border border-[#e3ebff] bg-white p-4 shadow-xs transition hover:border-blue-200 dark:border-slate-700/60 dark:bg-[#111827]/75 dark:hover:border-blue-500/40">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-slate-500">Progress Divisi</p>
-                <span className="rounded-full bg-[#eff4ff] px-2 py-0.5 text-[10px] font-bold text-[var(--accent)]">
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Progress Divisi</p>
+                <span className="rounded-full bg-[#eff4ff] px-2 py-0.5 text-[10px] font-medium text-[var(--accent)] dark:bg-blue-500/15 dark:text-blue-300">
                   {completedTasks}/{divisionTasks.length} Tugas
                 </span>
               </div>
-              <p className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{averageProgress}%</p>
-              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+              <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">{averageProgress}%</p>
+              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                 <div
                   className="h-full rounded-full bg-[var(--accent)] transition-all duration-700"
                   style={{ width: `${averageProgress}%` }}
@@ -203,14 +203,14 @@ export default function HeadDashboard() {
             </div>
 
             {/* Metric 2: Review Queue */}
-            <div className="rounded-2xl border border-[#e3ebff] bg-white p-4 shadow-xs transition hover:border-blue-200">
+            <div className="rounded-2xl border border-[#e3ebff] bg-white p-4 shadow-xs transition hover:border-blue-200 dark:border-slate-700/60 dark:bg-[#111827]/75 dark:hover:border-blue-500/40">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-slate-500">Antrian Review</p>
-                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Antrian Review</p>
+                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
                   Perlu Keputusan
                 </span>
               </div>
-              <p className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">
+              <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
                 {reviewStats.waitingReview + reviewStats.resentRevision}
               </p>
               <p className="mt-2 text-[11px] text-slate-400">
@@ -268,7 +268,7 @@ export default function HeadDashboard() {
             <div>
               <div className="flex items-center gap-2">
                 <Flame size={20} className="text-amber-500" />
-                <h2 className="text-lg font-bold text-slate-900 tracking-tight">Tugas yang Perlu Dipantau</h2>
+                <h2 className="text-lg font-semibold text-slate-900 tracking-tight">Tugas yang Perlu Dipantau</h2>
               </div>
               <p className="mt-1 text-xs text-slate-500">Prioritas berdasarkan tenggat waktu, status revisi, dan keterlambatan.</p>
             </div>
@@ -288,7 +288,7 @@ export default function HeadDashboard() {
               onClick={() => setFilterTab("all")}
               className={`relative whitespace-nowrap pb-2.5 transition ${
                 filterTab === "all"
-                  ? "font-bold text-slate-900"
+                  ? "font-semibold text-slate-900"
                   : "font-medium text-slate-400 hover:text-slate-600"
               }`}
             >
@@ -299,7 +299,7 @@ export default function HeadDashboard() {
               onClick={() => setFilterTab("urgent")}
               className={`relative whitespace-nowrap pb-2.5 transition ${
                 filterTab === "urgent"
-                  ? "font-bold text-rose-600"
+                  ? "font-semibold text-rose-600"
                   : "font-medium text-slate-400 hover:text-rose-500"
               }`}
             >
@@ -310,7 +310,7 @@ export default function HeadDashboard() {
               onClick={() => setFilterTab("revision")}
               className={`relative whitespace-nowrap pb-2.5 transition ${
                 filterTab === "revision"
-                  ? "font-bold text-amber-600"
+                  ? "font-semibold text-amber-600"
                   : "font-medium text-slate-400 hover:text-amber-500"
               }`}
             >
@@ -321,7 +321,7 @@ export default function HeadDashboard() {
               onClick={() => setFilterTab("inprogress")}
               className={`relative whitespace-nowrap pb-2.5 transition ${
                 filterTab === "inprogress"
-                  ? "font-bold text-[var(--accent)]"
+                  ? "font-semibold text-[var(--accent)]"
                   : "font-medium text-slate-400 hover:text-slate-600"
               }`}
             >
@@ -347,7 +347,7 @@ export default function HeadDashboard() {
                       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="font-bold text-slate-900 group-hover:text-blue-600 transition text-sm sm:text-base">
+                            <h3 className="font-semibold text-slate-900 group-hover:text-blue-600 transition text-sm sm:text-base">
                               {task.title}
                             </h3>
                             <Badge>{task.priority}</Badge>
@@ -355,7 +355,7 @@ export default function HeadDashboard() {
                           </div>
 
                           <div className="mt-2.5 flex items-center gap-2 text-xs text-slate-500">
-                            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-200 font-bold text-slate-700 text-[10px]">
+                            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-200 font-semibold text-slate-700 text-[10px]">
                               {employeeName(task.assigneeId)?.charAt(0) || "U"}
                             </div>
                             <span className="font-medium text-slate-800">{employeeName(task.assigneeId)}</span>
@@ -373,7 +373,7 @@ export default function HeadDashboard() {
                         {/* Deadline Box */}
                         <div className="shrink-0 flex items-center lg:flex-col lg:items-end justify-between gap-2">
                           <div className={`rounded-xl border px-3 py-2 text-right ${deadline.color}`}>
-                            <p className="text-xs font-bold">{formatDate(task.deadline)}</p>
+                            <p className="text-xs font-medium">{formatDate(task.deadline)}</p>
                             <p className="text-[11px] font-semibold">{deadline.label}</p>
                           </div>
                           <div className="hidden lg:flex items-center gap-1 text-xs font-semibold text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -395,7 +395,7 @@ export default function HeadDashboard() {
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200">
                   <CheckCircle2 size={28} />
                 </div>
-                <h3 className="mt-3.5 font-bold text-slate-900 text-base">Tidak ada tugas dalam kategori ini</h3>
+                <h3 className="mt-3.5 font-semibold text-slate-900 text-base">Tidak ada tugas dalam kategori ini</h3>
                 <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
                   Semua tugas divisi telah selesai atau belum ada pekerjaan baru yang membutuhkan tindakan.
                 </p>
@@ -414,11 +414,11 @@ export default function HeadDashboard() {
                   <ClipboardCheck size={20} />
                 </div>
                 <div>
-                  <h2 className="font-bold text-slate-900 text-sm">Antrian Review</h2>
+                  <h2 className="font-semibold text-slate-900 text-sm">Antrian Review</h2>
                   <p className="text-xs text-slate-500">Pengumpulan Drive siap dicek</p>
                 </div>
               </div>
-              <Link to="/reviews" className="text-xs font-bold text-blue-600 hover:text-blue-700 hover:underline">
+              <Link to="/reviews" className="text-xs font-medium text-blue-600 hover:text-blue-700 hover:underline">
                 Lihat Semua
               </Link>
             </div>
@@ -433,7 +433,7 @@ export default function HeadDashboard() {
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-bold text-slate-900">{row.taskTitle}</p>
+                        <p className="truncate text-xs font-medium text-slate-900">{row.taskTitle}</p>
                         <p className="mt-1 text-[11px] text-slate-500">
                           {row.staffName} • {formatDate(row.deadline)}
                         </p>
@@ -459,7 +459,7 @@ export default function HeadDashboard() {
                 <CalendarClock size={20} />
               </div>
               <div>
-                <h2 className="font-bold text-slate-900 text-sm">Risiko Deadline</h2>
+                <h2 className="font-semibold text-slate-900 text-sm">Risiko Deadline</h2>
                 <p className="text-xs text-slate-500">
                   {lateTasks ? `${lateTasks} pekerjaan butuh perhatian` : "Status deadline terkendali"}
                 </p>
@@ -468,12 +468,12 @@ export default function HeadDashboard() {
 
             <div className="mt-4 grid grid-cols-2 gap-3">
               <div className="rounded-2xl border border-rose-100 bg-rose-50/60 p-4 text-center">
-                <p className="text-2xl font-black text-rose-600">{lateTasks}</p>
-                <p className="mt-1 text-[11px] font-bold text-rose-800 uppercase tracking-wide">Terlambat</p>
+                <p className="text-2xl font-semibold text-rose-600">{lateTasks}</p>
+                <p className="mt-1 text-[11px] font-medium text-rose-800 uppercase tracking-wide">Terlambat</p>
               </div>
               <div className="rounded-2xl border border-amber-100 bg-amber-50/60 p-4 text-center">
-                <p className="text-2xl font-black text-amber-600">{revisionTasks}</p>
-                <p className="mt-1 text-[11px] font-bold text-amber-800 uppercase tracking-wide">Revisi Aktif</p>
+                <p className="text-2xl font-semibold text-amber-600">{revisionTasks}</p>
+                <p className="mt-1 text-[11px] font-medium text-amber-800 uppercase tracking-wide">Revisi Aktif</p>
               </div>
             </div>
           </section>
@@ -486,11 +486,11 @@ export default function HeadDashboard() {
                   <BarChart3 size={20} />
                 </div>
                 <div>
-                  <h2 className="font-bold text-slate-900 text-sm">Notulen Terbaru</h2>
+                  <h2 className="font-semibold text-slate-900 text-sm">Notulen Terbaru</h2>
                   <p className="text-xs text-slate-500">Keputusan & arahan rapat divisi</p>
                 </div>
               </div>
-              <Link to="/minutes" className="text-xs font-bold text-blue-600 hover:text-blue-700 hover:underline">
+              <Link to="/minutes" className="text-xs font-medium text-blue-600 hover:text-blue-700 hover:underline">
                 Lihat Semua
               </Link>
             </div>
@@ -503,7 +503,7 @@ export default function HeadDashboard() {
                     to={`/minutes/${minute.id}`}
                     className="block rounded-xl border border-slate-200/80 p-3 transition hover:border-blue-300 hover:bg-blue-50/40 hover:-translate-y-0.5"
                   >
-                    <p className="text-xs font-bold text-slate-900 truncate">{minute.title}</p>
+                    <p className="text-xs font-medium text-slate-900 truncate">{minute.title}</p>
                     <p className="mt-1 text-[11px] text-slate-500">
                       {formatDate(minute.date)} • {minute.time}
                     </p>

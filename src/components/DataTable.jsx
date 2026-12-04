@@ -40,7 +40,7 @@ export default function DataTable({
       {/* Mobile Card List */}
       <div className="grid gap-3 md:hidden">
         {visibleRows.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-8 text-center text-sm text-slate-400">
+          <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-8 text-center text-sm text-slate-400 dark:border-slate-700 dark:bg-[#151e31]">
             {empty}
           </div>
         )}
@@ -54,7 +54,7 @@ export default function DataTable({
               className={`rounded-2xl border p-4 transition-all duration-200 ${
                 isActive
                   ? "border-[var(--accent)] bg-[var(--accent)] text-white shadow-[0_14px_28px_-8px_var(--accent-shadow)]"
-                  : "border-slate-100 bg-white shadow-[0_4px_18px_-4px_rgba(15,23,42,0.05)] hover:border-blue-200"
+                  : "border-slate-100 bg-white shadow-[0_4px_18px_-4px_rgba(15,23,42,0.05)] hover:border-blue-200 dark:border-slate-800 dark:bg-[#151e31] dark:hover:border-blue-500/40"
               }`}
             >
               <div className="space-y-2.5">
@@ -65,17 +65,17 @@ export default function DataTable({
                     <div
                       key={column.key}
                       className={`rounded-xl p-2.5 text-sm sm:grid sm:grid-cols-[120px_minmax(0,1fr)] sm:gap-3 sm:bg-transparent sm:p-0 ${
-                        isActive ? "bg-white/10" : "bg-slate-50/70"
+                        isActive ? "bg-white/10" : "bg-slate-50/70 dark:bg-slate-900/50"
                       }`}
                     >
                       <p
-                        className={`mb-1 text-[11px] font-bold uppercase tracking-wide sm:mb-0 sm:text-xs ${
+                        className={`mb-1 text-[11px] font-medium uppercase tracking-wide sm:mb-0 sm:text-xs ${
                           isActive ? "text-white/75" : "text-slate-400"
                         }`}
                       >
                         {column.header}
                       </p>
-                      <div className={`min-w-0 break-words leading-6 ${isActive ? "text-white" : "text-slate-700"}`}>
+                      <div className={`min-w-0 break-words leading-6 ${isActive ? "text-white" : "text-slate-700 dark:text-slate-200"}`}>
                         {value || "-"}
                       </div>
                     </div>
@@ -97,7 +97,7 @@ export default function DataTable({
                   key={column.key}
                   style={{ width: column.width }}
                   className={joinClass(
-                    "whitespace-nowrap px-4 pb-2 pt-1 text-left text-xs font-bold tracking-wide text-slate-700",
+                    "whitespace-nowrap px-4 pb-2 pt-1 text-left text-xs font-semibold tracking-wide text-slate-600 dark:text-slate-400",
                     "first:pl-5 last:pr-5",
                     column.headerClassName
                   )}
@@ -111,7 +111,7 @@ export default function DataTable({
             {visibleRows.length === 0 && (
               <tr>
                 <td
-                  className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-12 text-center text-sm text-slate-400"
+                  className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-12 text-center text-sm text-slate-400 dark:border-slate-700 dark:bg-[#151e31]"
                   colSpan={columns.length}
                 >
                   {empty}
@@ -180,8 +180,8 @@ export default function DataTable({
                     onClick={() => setPage(p)}
                     className={`flex h-7 min-w-[28px] items-center justify-center rounded-lg px-1.5 text-xs transition ${
                       page === p
-                        ? "font-extrabold text-[var(--accent)] bg-[#eef3ff]"
-                        : "font-medium text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                        ? "font-semibold text-[var(--accent)] bg-[#eef3ff] dark:bg-blue-500/20 dark:text-blue-300"
+                        : "font-normal text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                     }`}
                   >
                     {p}

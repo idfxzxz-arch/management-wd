@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useAppData } from "../data/AppDataProvider";
 import { validTheme } from "../utils/themes";
+import { applyColorMode, getColorMode } from "../utils/colorMode";
 
 export default function ThemeSync() {
   const { settings } = useAppData();
@@ -9,6 +10,10 @@ export default function ThemeSync() {
   useEffect(() => {
     document.documentElement.dataset.theme = validTheme(selected);
   }, [selected]);
+
+  useEffect(() => {
+    applyColorMode(getColorMode());
+  }, []);
 
   return null;
 }

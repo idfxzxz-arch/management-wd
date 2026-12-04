@@ -90,10 +90,10 @@ export default function Employees() {
             header: "Nama",
             render: (row) => (
               <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#eef3ff] text-xs font-extrabold text-[var(--accent)]">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#eef3ff] text-xs font-semibold text-[var(--accent)]">
                   {row.name ? row.name.charAt(0).toUpperCase() : "U"}
                 </div>
-                <span className="row-text-primary font-bold text-slate-900">{row.name}</span>
+                <span className="row-text-primary font-semibold text-slate-900">{row.name}</span>
               </div>
             ),
           },
