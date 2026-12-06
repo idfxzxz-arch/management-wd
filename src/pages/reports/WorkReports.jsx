@@ -1,10 +1,17 @@
 import Badge from "../../components/Badge";
 import DataTable from "../../components/DataTable";
+import DeadlineAlertBanner from "../../components/DeadlineAlertBanner";
 import Modal from "../../components/Modal";
-import { useState } from "react";
-import { Activity, AlertTriangle, BarChart3, CheckCircle2, ClipboardList, Eye, Send, Target } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Activity, AlertTriangle, BarChart3, CheckCircle2, ClipboardList, ExternalLink, Eye, Send, Target } from "lucide-react";
 import { getCurrentUser } from "../../utils/auth";
 import { detectPerformance, isStaffLike } from "../../utils/helpers";
+import {
+  buildOutputSummaryRows,
+  formatMonthLabel,
+  hasTargetWorkspaceAccess,
+  monthKeyFromDate,
+} from "../../utils/targetAccess";
 import { Page } from "../../components/PageShell";
 import StatCard from "../../components/StatCard";
 import ProgressBar from "../../components/ProgressBar";
@@ -13,12 +20,30 @@ import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 
 export default function WorkReports() {
   const user = getCurrentUser();
-  const { reports, weeklyReports, divisionName, loading, error, reload } = useAppData();
+  const { reports, weeklyReports, tasks, taskSubmissions, employees, settings, divisionName, loading, error, reload } = useAppData();
   const [open, setOpen] = useState(false);
   const [selectedDailyReport, setSelectedDailyReport] = useState(null);
-  const canSubmitReport = isStaffLike(user?.role) || user?.role === "Kepala Divisi";
+  const hasWorkspace = hasTargetWorkspaceAccess(user, settings);
+  const [outputMonth, setOutputMonth] = useState(monthKeyFromDate(new Date()));
+  const [outputWeek, setOutputWeek] = useState("all");
+  const canSubmitReport = isStaffLike(user?.role) || user?.role === "Kepala Divisi" || hasWorkspace;
   const rows = reports;
-  const weeklyRows = weeklyReports;
+  const weeklyRows = weeklyReports.filter((item) => item.reportType !== "monthly");
+  const monthlyRows = weeklyReports.filter((item) => item.reportType === "monthly");
+  const autoOutputRows = useMemo(
+    () =>
+      hasWorkspace
+        ? buildOutputSummaryRows({
+            tasks,
+            taskSubmissions,
+            employees,
+            settings,
+            monthKey: outputMonth,
+            weekFilter: outputWeek,
+          })
+        : [],
+    [hasWorkspace, tasks, taskSubmissions, employees, settings, outputMonth, outputWeek]
+  );
   const totals = weeklyRows.reduce(
     (acc, report) => {
       acc.completed += report.completedTasks;
@@ -53,6 +78,7 @@ export default function WorkReports() {
     >
       {loading && <div className="surface-panel p-4 text-sm text-slate-500">Memuat data...</div>}
       {error && <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-700">{error}</div>}
+      <DeadlineAlertBanner user={user} compact />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard title="Laporan Mingguan" value={weeklyRows.length} icon={ClipboardList} tone="blue" />
         <StatCard title="Target Selesai" value={`${totals.completed}/${totals.target}`} icon={Target} tone="purple" />
@@ -89,6 +115,118 @@ export default function WorkReports() {
           </div>
         </div>
       </section>
+
+      {hasWorkspace && (
+        <section className="surface-panel space-y-4 p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="section-title font-semibold text-slate-900">
+                Output Mingguan & Bulanan Otomatis ({formatMonthLabel(outputMonth)})
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Rekap otomatis dari target bulanan (tgl 1–30), status ACC Owner, progres, dan link hasil kerja (Drive).
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="month"
+                className="form-control h-9 w-auto py-1 text-xs"
+                value={outputMonth}
+                onChange={(e) => setOutputMonth(e.target.value)}
+              />
+              <select
+                className="form-control h-9 w-auto py-1 text-xs"
+                value={outputWeek}
+                onChange={(e) => setOutputWeek(e.target.value)}
+              >
+                <option value="all">Semua Minggu (Bulanan)</option>
+                <option value="1">Minggu 1 (Tgl 1–7)</option>
+                <option value="2">Minggu 2 (Tgl 8–14)</option>
+                <option value="3">Minggu 3 (Tgl 15–21)</option>
+                <option value="4">Minggu 4 (Tgl 22–28)</option>
+                <option value="5">Minggu 5 (Tgl 29–31)</option>
+              </select>
+            </div>
+          </div>
+
+          <DataTable
+            rows={autoOutputRows}
+            minWidth="820px"
+            columns={[
+              { key: "name", header: "Nama", width: "160px", contentClassName: "font-medium text-slate-900" },
+              { key: "divisionId", header: "Divisi", width: "170px", render: (row) => divisionName(row.divisionId) },
+              { key: "approvedTargets", header: "Target ACC", width: "120px", render: (row) => `${row.approvedTargets}/${row.totalTargets}` },
+              { key: "completed", header: "Output Selesai", width: "130px", render: (row) => `${row.completed}/${row.totalTargets}` },
+              {
+                key: "avgProgress",
+                header: "Rata-rata Progress",
+                width: "170px",
+                render: (row) => (
+                  <div className="min-w-[130px]">
+                    <ProgressBar value={row.avgProgress} />
+                  </div>
+                ),
+              },
+              {
+                key: "late",
+                header: "Terlambat",
+                width: "100px",
+                render: (row) => (
+                  <span className={row.late > 0 ? "font-semibold text-rose-600" : "text-slate-500"}>
+                    {row.late}
+                  </span>
+                ),
+              },
+              {
+                key: "outputs",
+                header: "Link Output (Drive)",
+                width: "220px",
+                render: (row) =>
+                  row.outputs.length ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {row.outputs.slice(0, 3).map((item) => (
+                        <a
+                          key={item.taskId}
+                          href={item.link}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-100"
+                          title={item.title}
+                        >
+                          Drive <ExternalLink size={11} />
+                        </a>
+                      ))}
+                      {row.outputs.length > 3 && (
+                        <span className="text-[11px] text-slate-500">+{row.outputs.length - 3}</span>
+                      )}
+                    </div>
+                  ) : (
+                    <span className="text-xs text-slate-400">Belum ada link</span>
+                  ),
+              },
+            ]}
+          />
+        </section>
+      )}
+
+      {hasWorkspace && monthlyRows.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="section-title font-semibold text-slate-900">Laporan Output Bulanan</h2>
+          <DataTable
+            rows={monthlyRows.map((report) => ({ ...report, detected: detectPerformance(report) }))}
+            columns={[
+              { key: "month", header: "Bulan", render: (row) => formatMonthLabel(row.month || row.period) },
+              { key: "staff", header: "Nama" },
+              { key: "divisionId", header: "Divisi", render: (row) => divisionName(row.divisionId) },
+              { key: "target", header: "Target", render: (row) => `${row.completedTasks}/${row.targetTasks}` },
+              { key: "averageProgress", header: "Progress", render: (row) => <div className="min-w-[150px]"><ProgressBar value={row.averageProgress} /></div> },
+              { key: "detected", header: "Deteksi", render: (row) => <Badge>{row.detected.label}</Badge> },
+              { key: "summary", header: "Ringkasan Output", render: (row) => <span className="cell-clamp">{row.summary}</span> },
+              { key: "blocker", header: "Kendala", render: (row) => <span className="cell-clamp">{row.blocker}</span> },
+            ]}
+          />
+        </section>
+      )}
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
@@ -197,6 +335,7 @@ function ReportForm({ user, onSaved }) {
     next: "",
     week: "",
     period: "",
+    month: monthKeyFromDate(new Date()),
   });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -241,8 +380,10 @@ function ReportForm({ user, onSaved }) {
       status: "Dikirim",
     } : {
       employee_id: user?.employeeId,
-      week: form.week || `Minggu ${today}`,
-      period: form.period,
+      report_type: type === "monthly" ? "monthly" : "weekly",
+      month: form.month || monthKeyFromDate(new Date()),
+      week: type === "monthly" ? `Bulan ${form.month || monthKeyFromDate(new Date())}` : (form.week || `Minggu ${today}`),
+      period: type === "monthly" ? formatMonthLabel(form.month || monthKeyFromDate(new Date())) : form.period,
       staff,
       division_id: divisionId,
       completed_tasks: Number(form.completedTasks) || 0,
@@ -269,7 +410,7 @@ function ReportForm({ user, onSaved }) {
     await supabase.from("activity_logs").insert({
       actor: staff,
       division_id: divisionId,
-      action: `mengirim ${type === "daily" ? "laporan harian" : "laporan mingguan"}`,
+      action: `mengirim ${type === "daily" ? "laporan harian" : type === "monthly" ? "laporan bulanan" : "laporan mingguan"}`,
       time: new Date().toISOString().slice(0, 16).replace("T", " "),
       severity: "info",
     });
@@ -286,12 +427,22 @@ function ReportForm({ user, onSaved }) {
         <select className="form-control" value={type} onChange={(event) => setType(event.target.value)}>
           <option value="daily">Laporan Harian</option>
           <option value="weekly">Laporan Mingguan</option>
+          <option value="monthly">Laporan Bulanan</option>
         </select>
       </label>
-      {type === "weekly" && (
+      {(type === "weekly" || type === "monthly") && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="form-field"><span className="form-label">Minggu Laporan</span><input className="form-control" placeholder="Minggu laporan" value={form.week} onChange={(event) => updateField("week", event.target.value)} /></label>
-          <label className="form-field"><span className="form-label">Periode</span><input className="form-control" placeholder="Periode" value={form.period} onChange={(event) => updateField("period", event.target.value)} /></label>
+          {type === "monthly" ? (
+            <label className="form-field sm:col-span-2">
+              <span className="form-label">Bulan Output</span>
+              <input className="form-control" type="month" value={form.month} onChange={(event) => updateField("month", event.target.value)} />
+            </label>
+          ) : (
+            <>
+              <label className="form-field"><span className="form-label">Minggu Laporan</span><input className="form-control" placeholder="Minggu laporan" value={form.week} onChange={(event) => updateField("week", event.target.value)} /></label>
+              <label className="form-field"><span className="form-label">Periode</span><input className="form-control" placeholder="Periode" value={form.period} onChange={(event) => updateField("period", event.target.value)} /></label>
+            </>
+          )}
           <label className="form-field"><span className="form-label">Target Tugas</span><input className="form-control" type="number" min="0" placeholder="Target tugas" value={form.targetTasks} onChange={(event) => updateField("targetTasks", event.target.value)} /></label>
           <label className="form-field"><span className="form-label">Tugas Selesai</span><input className="form-control" type="number" min="0" placeholder="Tugas selesai" value={form.completedTasks} onChange={(event) => updateField("completedTasks", event.target.value)} /></label>
           <label className="form-field"><span className="form-label">Rata-rata Progress</span><input className="form-control" type="number" min="0" max="100" placeholder="Rata-rata progress" value={form.averageProgress} onChange={(event) => updateField("averageProgress", event.target.value)} /></label>

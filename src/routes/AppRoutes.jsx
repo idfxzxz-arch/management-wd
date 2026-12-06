@@ -14,6 +14,7 @@ import DivisionJobdesk from "../pages/tasks/DivisionJobdesk";
 import IndividualJobdesk from "../pages/tasks/IndividualJobdesk";
 import JobdeskDetail from "../pages/tasks/JobdeskDetail";
 import ReviewTasks from "../pages/tasks/ReviewTasks";
+import TargetCalendar from "../pages/tasks/TargetCalendar";
 import MeetingAgenda from "../pages/meetings/MeetingAgenda";
 import Minutes from "../pages/meetings/Minutes";
 import MinuteDetail from "../pages/meetings/MinuteDetail";
@@ -60,6 +61,7 @@ export default function AppRoutes() {
             <Route path="/staff" element={<StaffDashboard />} />
           </Route>
           <Route element={<ProtectedRoute roles={allRoles} />}>
+            <Route path="/calendar" element={<TargetCalendar />} />
             <Route path="/employees" element={<Employees />} />
             <Route path="/interns" element={<Interns />} />
             <Route path="/reports" element={<WorkReports />} />

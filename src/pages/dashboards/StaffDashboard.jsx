@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import Badge from "../../components/Badge";
+import DeadlineAlertBanner from "../../components/DeadlineAlertBanner";
 import ProgressBar from "../../components/ProgressBar";
 import StatCard from "../../components/StatCard";
 import { useAppData } from "../../data/AppDataProvider";
@@ -114,6 +115,7 @@ export default function StaffDashboard() {
         </div>
       )}
       {error && <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-700 shadow-sm">{error}</div>}
+      <DeadlineAlertBanner user={user} />
 
       {/* Hero Welcome Banner */}
       <section className="relative overflow-hidden rounded-3xl border border-[#dce6ff] bg-gradient-to-br from-[#f6f8ff] via-white to-[#eef3ff] p-6 sm:p-8 text-slate-900 shadow-[0_10px_30px_-12px_rgba(37,83,197,0.1)] dark:border-slate-800 dark:from-[#162138] dark:via-[#131b2e] dark:to-[#182542] dark:text-slate-100 dark:shadow-none">

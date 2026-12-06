@@ -22,6 +22,7 @@ import { logout } from "../utils/auth";
 import { divisionName } from "../utils/helpers";
 import { useAppData } from "../data/AppDataProvider";
 import { useColorMode } from "../utils/colorMode";
+import { getUserAlerts, hasTargetWorkspaceAccess, isTargetOwner } from "../utils/targetAccess";
 
 const roleBadgeColors = {
   Owner: "bg-purple-50 text-purple-700 border-purple-200",
@@ -45,6 +46,7 @@ const routeTitles = {
   "/interns": "Staf Magang",
   "/division-jobdesk": "Jobdesk Divisi",
   "/individual-jobdesk": "Jobdesk Individu",
+  "/calendar": "Tanggalan & Target Bulanan",
   "/reviews": "Review Tugas",
   "/minutes": "Notulen Rapat",
   "/agenda": "Agenda Rapat",
@@ -61,7 +63,7 @@ const routeTitles = {
 export default function Navbar({ user, onMenu }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { announcements, tasks, employees, divisions } = useAppData();
+  const { announcements, tasks, employees, divisions, settings } = useAppData();
   const [colorMode, , toggleColorMode] = useColorMode();
 
   const [profileOpen, setProfileOpen] = useState(false);
@@ -123,6 +125,9 @@ export default function Navbar({ user, onMenu }) {
     : [];
 
   const unreadAnnouncements = announcements.slice(0, 4);
+  const hasTargetAccess = hasTargetWorkspaceAccess(user, settings);
+  const targetAlerts = hasTargetAccess ? getUserAlerts(tasks, user, settings) : null;
+  const urgentAlertCount = targetAlerts?.totalUrgent || 0;
 
   return (
     <header className="glass-nav sticky top-0 z-30 flex h-20 items-center justify-between gap-4 px-4 sm:px-7 lg:px-9 lg:rounded-tr-[28px]">
@@ -179,7 +184,7 @@ export default function Navbar({ user, onMenu }) {
             aria-label="Pengumuman & Notifikasi"
           >
             <Bell size={18} />
-            {unreadAnnouncements.length > 0 && (
+            {(unreadAnnouncements.length > 0 || urgentAlertCount > 0) && (
               <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-800" />
             )}
           </button>
@@ -189,18 +194,38 @@ export default function Navbar({ user, onMenu }) {
               <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-700/60">
                 <div className="flex items-center gap-2">
                   <Bell size={16} className="text-[var(--accent)] dark:text-blue-400" />
-                  <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">Pengumuman & Notifikasi</h3>
+                  <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">Pengumuman & Peringatan</h3>
                 </div>
                 <Link
-                  to="/announcements"
+                  to={urgentAlertCount > 0 ? "/calendar" : "/announcements"}
                   onClick={() => setNotifyOpen(false)}
                   className="text-[11px] font-medium text-[var(--accent)] hover:underline dark:text-blue-400"
                 >
-                  Lihat Semua
+                  {urgentAlertCount > 0 ? "Buka Tanggalan" : "Lihat Semua"}
                 </Link>
               </div>
 
               <div className="mt-3 max-h-72 space-y-2.5 overflow-y-auto">
+                {targetAlerts && urgentAlertCount > 0 && (
+                  <Link
+                    to="/calendar"
+                    onClick={() => setNotifyOpen(false)}
+                    className="block rounded-xl border border-rose-200 bg-rose-50/80 p-3 text-rose-900 transition hover:bg-rose-100/70 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-100"
+                  >
+                    <p className="text-xs font-semibold">Peringatan Target & Deadline ({urgentAlertCount})</p>
+                    <p className="mt-1 text-[11px] leading-relaxed opacity-90">
+                      {targetAlerts.overdue.length > 0 && `${targetAlerts.overdue.length} terlambat`}
+                      {targetAlerts.overdue.length > 0 && targetAlerts.dueToday.length > 0 ? " • " : ""}
+                      {targetAlerts.dueToday.length > 0 && `${targetAlerts.dueToday.length} hari ini`}
+                      {targetAlerts.dueTomorrow.length > 0 ? ` • ${targetAlerts.dueTomorrow.length} besok` : ""}
+                      {isTargetOwner(user) && targetAlerts.waitingOwnerAcc.length > 0
+                        ? ` • ${targetAlerts.waitingOwnerAcc.length} menunggu ACC`
+                        : targetAlerts.needsEvaluation.length > 0
+                          ? ` • ${targetAlerts.needsEvaluation.length} evaluasi Owner`
+                          : ""}
+                    </p>
+                  </Link>
+                )}
                 {unreadAnnouncements.length ? (
                   unreadAnnouncements.map((item) => (
                     <Link

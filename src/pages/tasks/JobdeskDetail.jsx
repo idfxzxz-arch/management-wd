@@ -9,17 +9,19 @@ import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 import { getCurrentUser } from "../../utils/auth";
 import { buildSubmissionRows } from "../../utils/submissions";
 import { isManagementRole, isStaffLike } from "../../utils/helpers";
+import { hasTargetWorkspaceAccess } from "../../utils/targetAccess";
 
 export default function JobdeskDetail() {
   const { id } = useParams();
   const user = getCurrentUser();
-  const { tasks, taskSubmissions, employees, divisionName, employeeName, scopedByDivision, loading, error, reload } = useAppData();
+  const { tasks, taskSubmissions, employees, settings, divisionName, employeeName, scopedByDivision, loading, error, reload } = useAppData();
   const visibleTasks = scopedByDivision(tasks, user);
   const task = visibleTasks.find((item) => String(item.id) === id);
   const employeeRole = (employeeId) => employees.find((employee) => String(employee.id) === String(employeeId))?.role || "Staff";
   const submissionRow = task ? buildSubmissionRows([task], taskSubmissions, { employeeName, employeeRole })[0] : null;
   const canEditTask = !isStaffLike(user?.role);
   const isCurrentAssignee = task && String(user?.employeeId) === String(task.assigneeId);
+  const hasWorkspace = hasTargetWorkspaceAccess(user, settings);
 
   if (loading) return <Page title="Detail Jobdesk"><p className="text-slate-500">Memuat data...</p></Page>;
   if (error) return <Page title="Detail Jobdesk"><p className="text-amber-700">{error}</p></Page>;
@@ -40,8 +42,21 @@ export default function JobdeskDetail() {
             <Info label="Prioritas" value={<Badge>{task.priority}</Badge>} />
             <Info label="Status" value={<Badge>{task.status}</Badge>} />
             <Info label="Status Review" value={<Badge>{submissionRow?.status || task.approval}</Badge>} />
+            {hasWorkspace && <Info label="ACC Target Owner" value={<Badge>{task.targetStatus || "Disetujui"}</Badge>} />}
           </div>
           <div className="mt-5"><ProgressBar value={task.progress} /></div>
+          {hasWorkspace && task.ownerEvalNote && (
+            <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <p className="text-xs font-bold uppercase text-amber-700">Evaluasi / Peringatan Owner</p>
+              <p className="mt-1">{task.ownerEvalNote}</p>
+            </div>
+          )}
+          {hasWorkspace && task.workNotes && (
+            <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+              <p className="text-xs font-bold uppercase text-slate-500">Notulen Kerja</p>
+              <p className="mt-1 whitespace-pre-wrap">{task.workNotes}</p>
+            </div>
+          )}
           <p className="mt-5 rounded bg-amber-50 px-4 py-3 text-sm text-amber-800">Catatan: {task.note}</p>
           {(submissionRow?.submissionNote || submissionRow?.driveLink) && (
             <div className="mt-5 rounded border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
@@ -60,6 +75,11 @@ export default function JobdeskDetail() {
         <div className="space-y-4">
           {isCurrentAssignee ? (
             <>
+              {hasWorkspace && (
+                <section className="rounded border border-slate-200 bg-white p-5 shadow-sm">
+                  <WorkNotesForm task={task} user={user} onSaved={reload} />
+                </section>
+              )}
               <section className="rounded border border-slate-200 bg-white p-5 shadow-sm">
                 <ProgressUpdate task={task} submission={submissionRow} user={user} onSaved={reload} />
               </section>
@@ -287,6 +307,58 @@ function SubmissionForm({ task, submission, user, employeeName, employeeRole, on
 
 function Info({ label, value }) {
   return <div className="rounded bg-slate-50 p-3"><p className="text-xs font-semibold uppercase text-slate-500">{label}</p><div className="mt-1 text-sm font-semibold text-slate-800">{value}</div></div>;
+}
+
+function WorkNotesForm({ task, user, onSaved }) {
+  const [workNotes, setWorkNotes] = useState(task.workNotes || "");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function save(event) {
+    event.preventDefault();
+    setMessage("");
+    if (!isSupabaseConfigured) {
+      setMessage("Koneksi data belum dikonfigurasi.");
+      return;
+    }
+    setSaving(true);
+    const { error } = await supabase
+      .from("tasks")
+      .update({
+        work_notes: workNotes.trim(),
+        history: [...(task.history || []), `${user?.name || "PIC"} memperbarui notulen kerja`],
+      })
+      .eq("id", task.id);
+
+    if (error) {
+      setMessage(error.message);
+      setSaving(false);
+      return;
+    }
+    setSaving(false);
+    setMessage("Notulen kerja tersimpan.");
+    onSaved();
+  }
+
+  return (
+    <form onSubmit={save}>
+      <h2 className="font-semibold text-slate-900">Notulen Kerja (Edit Mandiri)</h2>
+      <p className="mt-1 text-sm leading-6 text-slate-500">Catat tambahan pengerjaan, revisi brief, atau poin harian langsung dari sini.</p>
+      <div className="mt-4 space-y-3">
+        {message && <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-700">{message}</div>}
+        <textarea
+          rows={3}
+          className="form-control"
+          placeholder="Tulis catatan atau notulen kerja Anda..."
+          value={workNotes}
+          onChange={(e) => setWorkNotes(e.target.value)}
+        />
+        <button disabled={saving} className="w-full rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-70">
+          {saving ? "Menyimpan..." : "Simpan Notulen Kerja"}
+        </button>
+      </div>
+    </form>
+  );
 }
 
 function ProgressUpdate({ task, submission, user, onSaved }) {

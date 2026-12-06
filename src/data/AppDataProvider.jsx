@@ -171,6 +171,7 @@ function mapEmployee(row) {
 }
 
 function mapTask(row) {
+  const deadlineMonth = row.deadline ? String(row.deadline).slice(0, 7) : "";
   return {
     id: row.id,
     divisionId: row.division_id,
@@ -182,6 +183,14 @@ function mapTask(row) {
     target: row.target,
     priority: row.priority,
     deadline: row.deadline,
+    startDate: row.start_date || row.deadline || "",
+    targetMonth: row.target_month || deadlineMonth,
+    workNotes: row.work_notes || "",
+    targetStatus: row.target_status || "Disetujui",
+    ownerEvalNote: row.owner_eval_note || "",
+    targetReviewedAt: row.target_reviewed_at || null,
+    targetReviewedBy: row.target_reviewed_by || "",
+    isSelfAssigned: Boolean(row.is_self_assigned),
     status: row.status,
     approval: row.approval,
     progress: row.progress || 0,
@@ -247,6 +256,8 @@ function mapWeeklyReport(row) {
   return {
     id: row.id,
     employeeId: row.employee_id,
+    reportType: row.report_type || "weekly",
+    month: row.month || "",
     week: row.week,
     period: row.period,
     staff: row.staff,

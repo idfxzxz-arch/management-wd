@@ -7,6 +7,7 @@ import {
   Briefcase,
   Building2,
   CalendarDays,
+  CalendarRange,
   CheckSquare,
   ClipboardList,
   FileText,
@@ -20,6 +21,8 @@ import {
   X,
 } from "lucide-react";
 import { logout } from "../utils/auth";
+import { useAppData } from "../data/AppDataProvider";
+import { hasTargetWorkspaceAccess } from "../utils/targetAccess";
 
 const menuGroups = [
   {
@@ -44,6 +47,7 @@ const menuGroups = [
   {
     group: "MANAJEMEN TUGAS",
     items: [
+      { to: "/calendar", label: "Tanggalan & Target", icon: CalendarRange, roles: ["Owner", "Kepala Divisi", "Staff", "Magang", "Wakil Owner", "Developer", "HRD"], requiresTargetWorkspace: true },
       { to: "/division-jobdesk", label: "Jobdesk Divisi", icon: Briefcase, roles: ["Owner", "Kepala Divisi", "Staff", "Magang", "Wakil Owner", "Developer"] },
       { to: "/individual-jobdesk", label: "Jobdesk Individu", icon: CheckSquare, roles: ["Owner", "Kepala Divisi", "Staff", "Magang", "Wakil Owner", "Developer", "HRD"] },
       { to: "/reviews", label: "Review Tugas", staffLabel: "Feedback Tugas", icon: MessageSquareText, roles: ["Owner", "Kepala Divisi", "Staff", "Magang", "Wakil Owner", "Developer"] },
@@ -73,6 +77,8 @@ const menuGroups = [
 
 export default function Sidebar({ user, open, onClose }) {
   const location = useLocation();
+  const { settings } = useAppData();
+  const hasTargetAccess = hasTargetWorkspaceAccess(user, settings);
   const navRef = useRef(null);
   const [indicator, setIndicator] = useState({ top: 0, height: 0, visible: false });
 
@@ -100,7 +106,7 @@ export default function Sidebar({ user, open, onClose }) {
     const observer = new ResizeObserver(syncIndicator);
     observer.observe(nav);
     return () => observer.disconnect();
-  }, [location.pathname, user?.role, open]);
+  }, [location.pathname, user?.role, open, hasTargetAccess]);
 
   return (
     <>
@@ -154,7 +160,9 @@ export default function Sidebar({ user, open, onClose }) {
           />
 
           {menuGroups.map((group) => {
-            const availableItems = group.items.filter((item) => item.roles.includes(user?.role));
+            const availableItems = group.items.filter(
+              (item) => item.roles.includes(user?.role) && (!item.requiresTargetWorkspace || hasTargetAccess)
+            );
             if (!availableItems.length) return null;
 
             return (

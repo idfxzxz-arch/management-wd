@@ -1,6 +1,7 @@
 const dotStyles = {
   Selesai: { dot: "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.55)]", text: "text-emerald-600 dark:text-emerald-400" },
   Approved: { dot: "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.55)]", text: "text-emerald-600 dark:text-emerald-400" },
+  Disetujui: { dot: "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.55)]", text: "text-emerald-600 dark:text-emerald-400" },
   Diterima: { dot: "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.55)]", text: "text-emerald-600 dark:text-emerald-400" },
   Aktif: { dot: "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.55)]", text: "text-emerald-600 dark:text-emerald-400" },
   "Sangat Baik": { dot: "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.55)]", text: "text-emerald-600 dark:text-emerald-400" },
@@ -17,10 +18,12 @@ const dotStyles = {
   "Menunggu Konfirmasi": { dot: "bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.55)]", text: "text-amber-600 dark:text-amber-400" },
   "Menunggu Review": { dot: "bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.55)]", text: "text-amber-600 dark:text-amber-400" },
   "Menunggu Approval": { dot: "bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.55)]", text: "text-amber-600 dark:text-amber-400" },
+  "Menunggu ACC Owner": { dot: "bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.55)]", text: "text-amber-600 dark:text-amber-400" },
   Review: { dot: "bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.55)]", text: "text-amber-600 dark:text-amber-400" },
   Sedang: { dot: "bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.55)]", text: "text-amber-600 dark:text-amber-400" },
 
   Revisi: { dot: "bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.6)]", text: "text-rose-600 dark:text-rose-400" },
+  "Perlu Evaluasi": { dot: "bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.6)]", text: "text-rose-600 dark:text-rose-400" },
   Terlambat: { dot: "bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.6)]", text: "text-rose-600 dark:text-rose-400" },
   "Perlu Perhatian": { dot: "bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.6)]", text: "text-rose-600 dark:text-rose-400" },
   "Butuh Monitoring": { dot: "bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.6)]", text: "text-rose-600 dark:text-rose-400" },
@@ -40,7 +43,7 @@ const dotStyles = {
   HRD: { dot: "bg-teal-500 shadow-[0_0_6px_rgba(20,184,166,0.5)]", text: "text-teal-600 dark:text-teal-400" },
 };
 
-const pulseStatuses = ["Terlambat", "Tinggi", "Perlu Perhatian", "Revisi"];
+const pulseStatuses = ["Terlambat", "Tinggi", "Perlu Perhatian", "Revisi", "Perlu Evaluasi"];
 
 export default function Badge({ children }) {
   const isPulse = pulseStatuses.includes(children);
