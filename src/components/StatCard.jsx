@@ -19,16 +19,16 @@ export default function StatCard({
 
   return (
     <div
-      className={`group relative overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_6px_22px_-6px_rgba(15,23,42,0.05)] transition-all duration-250 hover:-translate-y-0.5 hover:border-blue-100 hover:shadow-[0_14px_28px_-8px_rgba(37,83,197,0.1)] dark:border-slate-800 dark:bg-[#151e31] dark:shadow-none dark:hover:border-blue-500/30 ${
-        compact ? "min-h-[108px]" : "min-h-[124px]"
+      className={`group relative overflow-hidden rounded-2xl border border-slate-100 bg-white p-3.5 shadow-[0_6px_22px_-6px_rgba(15,23,42,0.05)] transition-all duration-250 hover:-translate-y-0.5 hover:border-blue-100 hover:shadow-[0_14px_28px_-8px_rgba(37,83,197,0.1)] dark:border-slate-800 dark:bg-[#151e31] dark:shadow-none dark:hover:border-blue-500/30 sm:p-5 ${
+        compact ? "min-h-[92px] sm:min-h-[108px]" : "min-h-[124px]"
       }`}
     >
-      <div className="flex h-full items-start justify-between gap-3">
+      <div className="flex h-full items-start justify-between gap-2 sm:gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-400">{title}</p>
+          <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-400 sm:text-[11px]">{title}</p>
           <p
             className={`${
-              compact ? "mt-1.5 text-2xl" : "mt-2 text-[28px]"
+              compact ? "mt-1.5 text-xl sm:text-2xl" : "mt-2 text-[28px]"
             } font-semibold tracking-tight text-slate-900 dark:text-slate-100 leading-none`}
           >
             {value}
@@ -42,11 +42,11 @@ export default function StatCard({
         </div>
         {Icon && (
           <div
-            className={`shrink-0 rounded-2xl p-3 transition-transform duration-250 group-hover:scale-105 ${
+            className={`shrink-0 rounded-xl p-2 transition-transform duration-250 group-hover:scale-105 sm:rounded-2xl sm:p-3 ${
               iconTones[tone] || iconTones.blue
             }`}
           >
-            <Icon size={21} />
+            <Icon size={19} className="sm:h-[21px] sm:w-[21px]" />
           </div>
         )}
       </div>

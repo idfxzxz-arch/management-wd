@@ -49,7 +49,19 @@ const chipToneClasses = {
   amber: "border-amber-200 bg-amber-50/90 text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/50 dark:text-amber-200",
   emerald: "border-emerald-200 bg-emerald-50/90 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-200",
   blue: "border-blue-200 bg-blue-50/90 text-blue-800 dark:border-blue-500/30 dark:bg-blue-950/50 dark:text-blue-200",
+  pink: "border-pink-200 bg-pink-50/95 text-pink-700 dark:border-pink-500/35 dark:bg-pink-950/50 dark:text-pink-200",
+  pinkUrgent: "border-pink-300 bg-pink-100/95 text-pink-800 dark:border-pink-400/50 dark:bg-pink-900/60 dark:text-pink-100",
   slate: "border-slate-200 bg-slate-50/90 text-slate-700 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200",
+};
+
+const chipDotClasses = {
+  rose: "bg-rose-500",
+  amber: "bg-amber-500",
+  emerald: "bg-emerald-500",
+  blue: "bg-blue-500",
+  pink: "bg-pink-500",
+  pinkUrgent: "bg-pink-600",
+  slate: "bg-slate-400 dark:bg-slate-500",
 };
 
 export default function TargetCalendar() {
@@ -58,6 +70,9 @@ export default function TargetCalendar() {
 
   const hasAccess = hasTargetWorkspaceAccess(user, settings);
   const isOwner = isTargetOwner(user);
+  const isNaylaUser =
+    user?.email?.trim().toLowerCase() === "naylarizki16@gmail.com" ||
+    user?.name?.trim().toLowerCase().includes("nayla");
   const canEditAllowlist = canManageTargetAllowlist(user);
   const allowedEmails = useMemo(() => getAllowedTargetEmails(settings), [settings]);
 
@@ -286,24 +301,24 @@ export default function TargetCalendar() {
       title="Tanggalan & Target Bulanan"
       subtitle="Rencana jobdesk tanggal 1–30, notulen kerja mandiri, ACC Owner, dan penguatan peringatan deadline."
       action={
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={`grid w-full gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center ${canEditAllowlist ? "grid-cols-2" : "grid-cols-1"}`}>
           {canEditAllowlist && (
             <button
               type="button"
               onClick={() => setAllowlistOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 sm:px-3.5 sm:py-2"
             >
-              <UserPlus size={15} />
-              Akses Tim ({allowedEmails.length})
+              <UserPlus size={15} className="shrink-0" />
+              <span className="truncate">Akses Tim ({allowedEmails.length})</span>
             </button>
           )}
           <button
             type="button"
             onClick={() => setCreatingDate(`${selectedMonth}-01`)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[var(--accent-hover)]"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[var(--accent-hover)] sm:px-4 sm:py-2"
           >
-            <Plus size={15} />
-            Tambah Target / Notulen
+            <Plus size={15} className="shrink-0" />
+            <span className="truncate">Tambah Target</span>
           </button>
         </div>
       }
@@ -328,88 +343,94 @@ export default function TargetCalendar() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard title="Target Bulan Ini" value={stats.total} icon={CalendarIcon} tone="blue" />
-        <StatCard title="Menunggu ACC Owner" value={stats.waiting} icon={ClipboardList} tone="amber" />
-        <StatCard title="Disetujui Owner" value={stats.approved} icon={ShieldCheck} tone="green" />
-        <StatCard title="Evaluasi / Terlambat" value={stats.issue} icon={AlertTriangle} tone="red" />
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-4">
+        <StatCard title="Target Bulan Ini" value={stats.total} icon={CalendarIcon} tone="blue" compact />
+        <StatCard title="Menunggu ACC Owner" value={stats.waiting} icon={ClipboardList} tone="amber" compact />
+        <StatCard title="Disetujui Owner" value={stats.approved} icon={ShieldCheck} tone="green" compact />
+        <StatCard title="Evaluasi / Terlambat" value={stats.issue} icon={AlertTriangle} tone="red" compact />
       </div>
 
       {/* Month Navigator & Filter Bar */}
-      <div className="surface-panel flex flex-col gap-3 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setSelectedMonth((m) => shiftMonthKey(m, -1))}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-              aria-label="Bulan sebelumnya"
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <span className="min-w-[160px] text-center text-sm font-semibold text-slate-900">
-              {formatMonthLabel(selectedMonth)}
-            </span>
-            <button
-              type="button"
-              onClick={() => setSelectedMonth((m) => shiftMonthKey(m, 1))}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-              aria-label="Bulan berikutnya"
-            >
-              <ChevronRight size={16} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedMonth(currentMonthKey)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                selectedMonth === currentMonthKey
-                  ? "bg-slate-900 text-white"
-                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-              }`}
-            >
-              Bulan Ini
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedMonth(nextMonthKey)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                selectedMonth === nextMonthKey
-                  ? "bg-indigo-600 text-white"
-                  : "border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
-              }`}
-            >
-              Bulan Depan (Tgl 1–30)
-            </button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+      <div className="surface-panel flex flex-col gap-3 p-3.5 sm:p-4">
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="flex items-center justify-between gap-2 sm:justify-start">
               <button
                 type="button"
-                onClick={() => setViewMode("calendar")}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  viewMode === "calendar" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500"
+                onClick={() => setSelectedMonth((m) => shiftMonthKey(m, -1))}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                aria-label="Bulan sebelumnya"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <span className="flex-1 text-center text-sm font-semibold text-slate-900 dark:text-slate-100 sm:min-w-[160px] sm:flex-none">
+                {formatMonthLabel(selectedMonth)}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedMonth((m) => shiftMonthKey(m, 1))}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                aria-label="Bulan berikutnya"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+              <button
+                type="button"
+                onClick={() => setSelectedMonth(currentMonthKey)}
+                className={`rounded-lg px-3 py-2 text-xs font-semibold transition sm:py-1.5 ${
+                  selectedMonth === currentMonthKey
+                    ? "bg-slate-900 text-white dark:bg-[var(--accent)]"
+                    : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                 }`}
               >
-                Kalender
+                Bulan Ini
               </button>
               <button
                 type="button"
-                onClick={() => setViewMode("list")}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  viewMode === "list" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500"
+                onClick={() => setSelectedMonth(nextMonthKey)}
+                className={`truncate rounded-lg px-2.5 py-2 text-xs font-semibold transition sm:px-3 sm:py-1.5 ${
+                  selectedMonth === nextMonthKey
+                    ? "bg-indigo-600 text-white"
+                    : "border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/35 dark:bg-indigo-950/40 dark:text-indigo-200"
                 }`}
               >
-                Daftar & Notulen ({monthTasks.length})
+                Bulan Depan (1–30)
               </button>
             </div>
           </div>
+
+          <div className="grid grid-cols-2 rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-900/70 sm:inline-flex sm:w-auto">
+            <button
+              type="button"
+              onClick={() => setViewMode("calendar")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                viewMode === "calendar"
+                  ? "bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-white"
+                  : "text-slate-500 dark:text-slate-400"
+              }`}
+            >
+              Kalender
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("list")}
+              className={`truncate rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                viewMode === "list"
+                  ? "bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-white"
+                  : "text-slate-500 dark:text-slate-400"
+              }`}
+            >
+              Daftar ({monthTasks.length})
+            </button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col gap-2.5 border-t border-slate-100 pt-3 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <select
-              className="form-control h-9 w-auto py-1 text-xs"
+              className="form-control h-9 w-full py-1 text-xs sm:w-auto"
               value={picFilter}
               onChange={(e) => setPicFilter(e.target.value)}
             >
@@ -422,7 +443,7 @@ export default function TargetCalendar() {
             </select>
 
             <select
-              className="form-control h-9 w-auto py-1 text-xs"
+              className="form-control h-9 w-full py-1 text-xs sm:w-auto"
               value={accFilter}
               onChange={(e) => setAccFilter(e.target.value)}
             >
@@ -440,7 +461,7 @@ export default function TargetCalendar() {
               type="button"
               disabled={busy}
               onClick={approveAllWaiting}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-60 sm:w-auto"
             >
               <CheckCheck size={15} />
               ACC Semua Menunggu ({stats.waiting})
@@ -450,25 +471,30 @@ export default function TargetCalendar() {
       </div>
 
       {viewMode === "calendar" ? (
-        <section className="surface-panel overflow-hidden p-4 sm:p-5">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-            <span>Klik tanggal untuk melihat detail target atau menambahkan jobdesk di tanggal tersebut.</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 font-semibold text-indigo-700">
-              Siklus pengisian tgl 30 untuk target tgl 1–30 bulan depan
+        <section className="surface-panel overflow-hidden p-3 sm:p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-500">
+            <span>Klik tanggal untuk melihat detail atau menambah target.</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-200">
+              Siklus tgl 30 → target tgl 1–30 bulan depan
             </span>
           </div>
 
-          <div className="hidden grid-cols-7 gap-2 pb-2 text-center text-xs font-semibold uppercase tracking-wider text-slate-400 md:grid">
+          <div className="grid grid-cols-7 gap-1 pb-2 text-center text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:gap-2 sm:text-xs">
             {WEEK_DAYS.map((day) => (
               <div key={day}>{day}</div>
             ))}
           </div>
 
-          {/* Desktop 7-column calendar */}
-          <div className="hidden grid-cols-7 gap-2 md:grid">
+          {/* Unified 7-column calendar (Mobile dots + Desktop chips) */}
+          <div className="grid grid-cols-7 gap-1 sm:gap-2">
             {calendarCells.map((cell) => {
               if (cell.empty) {
-                return <div key={cell.key} className="min-h-[120px] rounded-xl bg-slate-50/50" />;
+                return (
+                  <div
+                    key={cell.key}
+                    className="min-h-[54px] rounded-lg bg-slate-50/50 dark:bg-slate-900/30 sm:min-h-[88px] md:min-h-[120px] md:rounded-xl"
+                  />
+                );
               }
               const dayTasks = tasksByDate.get(cell.dateKey) || [];
               const isToday = cell.dateKey === todayKey;
@@ -482,36 +508,61 @@ export default function TargetCalendar() {
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") setSelectedDate(cell.dateKey);
                   }}
-                  className={`group flex min-h-[124px] cursor-pointer flex-col rounded-xl border p-2 transition hover:border-blue-300 hover:shadow-sm ${
+                  className={`group flex min-h-[54px] cursor-pointer flex-col justify-between rounded-lg border p-1 transition hover:border-blue-300 hover:shadow-sm sm:min-h-[88px] sm:p-1.5 md:min-h-[124px] md:justify-start md:rounded-xl md:p-2 ${
                     isToday
-                      ? "border-blue-500 bg-blue-50/40 ring-1 ring-blue-500/30"
+                      ? "border-blue-500 bg-blue-50/40 ring-1 ring-blue-500/30 dark:border-blue-400 dark:bg-blue-950/35"
                       : isDay30
-                        ? "border-indigo-200 bg-indigo-50/25"
-                        : "border-slate-200/80 bg-white"
+                        ? "border-indigo-200 bg-indigo-50/25 dark:border-indigo-500/35 dark:bg-indigo-950/25"
+                        : "border-slate-200/80 bg-white dark:border-slate-700/70 dark:bg-[#151e31]"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-1">
+                  <div className="flex items-center justify-center gap-1 md:justify-between">
                     <span
-                      className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
-                        isToday ? "bg-[var(--accent)] text-white" : "text-slate-700"
+                      className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-semibold sm:h-6 sm:w-6 sm:text-xs ${
+                        isToday ? "bg-[var(--accent)] text-white" : "text-slate-700 dark:text-slate-200"
                       }`}
                     >
                       {cell.day}
                     </span>
                     {isDay30 && (
-                      <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700">
+                      <span className="hidden rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200 md:inline-block">
                         Isi Tgl 1–30
                       </span>
                     )}
                     {!isDay30 && dayTasks.length > 0 && (
-                      <span className="text-[10px] font-semibold text-slate-400">{dayTasks.length} item</span>
+                      <span className="hidden text-[10px] font-semibold text-slate-400 md:inline">
+                        {dayTasks.length} item
+                      </span>
                     )}
                   </div>
 
-                  <div className="mt-1.5 space-y-1 overflow-hidden">
+                  {/* Mobile status indicator dots */}
+                  <div className="mt-1 flex min-h-[12px] flex-wrap items-center justify-center gap-0.5 md:hidden">
                     {dayTasks.slice(0, 3).map((task) => {
                       const meta = getDeadlineMeta(task);
-                      const tone = chipToneClasses[meta.tone] || chipToneClasses.slate;
+                      const dotClass = isNaylaUser
+                        ? meta.severity === "overdue"
+                          ? chipDotClasses.pinkUrgent
+                          : chipDotClasses.pink
+                        : chipDotClasses[meta.tone] || chipDotClasses.slate;
+                      return <span key={task.id} className={`h-1.5 w-1.5 rounded-full ${dotClass}`} />;
+                    })}
+                    {dayTasks.length > 3 && (
+                      <span className="text-[9px] font-semibold leading-none text-slate-400">
+                        +{dayTasks.length - 3}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Desktop full task chips */}
+                  <div className="mt-1.5 hidden space-y-1 overflow-hidden md:block">
+                    {dayTasks.slice(0, 3).map((task) => {
+                      const meta = getDeadlineMeta(task);
+                      const tone = isNaylaUser
+                        ? meta.severity === "overdue"
+                          ? chipToneClasses.pinkUrgent
+                          : chipToneClasses.pink
+                        : chipToneClasses[meta.tone] || chipToneClasses.slate;
                       return (
                         <div
                           key={task.id}
@@ -540,47 +591,32 @@ export default function TargetCalendar() {
             })}
           </div>
 
-          {/* Mobile list calendar */}
-          <div className="space-y-2 md:hidden">
-            {calendarCells
-              .filter((c) => !c.empty)
-              .map((cell) => {
-                const dayTasks = tasksByDate.get(cell.dateKey) || [];
-                const isToday = cell.dateKey === todayKey;
-                if (!dayTasks.length && !isToday && cell.day !== 30) return null;
-                return (
-                  <div
-                    key={cell.key}
-                    onClick={() => setSelectedDate(cell.dateKey)}
-                    className={`rounded-xl border p-3 ${
-                      isToday ? "border-blue-400 bg-blue-50/40" : "border-slate-200 bg-white"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-900">
-                        {formatShortDate(cell.dateKey)} {isToday ? "(Hari Ini)" : ""}
-                      </span>
-                      <span className="text-[11px] text-slate-500">{dayTasks.length} target</span>
-                    </div>
-                    {dayTasks.length > 0 && (
-                      <div className="mt-2 space-y-1.5">
-                        {dayTasks.map((t) => (
-                          <div key={t.id} className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs">
-                            <p className="font-semibold text-slate-800">{t.title}</p>
-                            <p className="text-[11px] text-slate-500">
-                              {employeeName(t.assigneeId)} • {t.targetStatus}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            {monthTasks.length === 0 && (
-              <p className="py-6 text-center text-sm text-slate-500">
-                Belum ada target di bulan ini. Klik &ldquo;Tambah Target / Notulen&rdquo; untuk mengisi.
-              </p>
+          {/* Mobile compact dot legend */}
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 border-t border-slate-100 pt-2.5 text-[11px] text-slate-500 dark:border-slate-800 md:hidden">
+            {isNaylaUser ? (
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-pink-500" />
+                Target Nayla
+              </span>
+            ) : (
+              <>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                  Selesai
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-amber-500" />
+                  Hari Ini / H-1
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-rose-500" />
+                  Terlambat
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-slate-400" />
+                  Terjadwal
+                </span>
+              </>
             )}
           </div>
         </section>

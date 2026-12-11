@@ -150,21 +150,21 @@ export default function HeadDashboard() {
         <div className="relative z-10 grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff4ff] px-3 py-1 text-xs font-semibold text-[var(--accent)] ring-1 ring-blue-200/70">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff4ff] px-3 py-1 text-xs font-medium text-[var(--accent)] ring-1 ring-blue-200/70 dark:bg-blue-500/15 dark:text-blue-300 dark:ring-blue-400/25">
                 <Sparkles size={12} /> Dashboard Kepala Divisi
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-500 ring-1 ring-slate-200/80">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-normal text-slate-500 ring-1 ring-slate-200/80 dark:bg-slate-800/80 dark:text-slate-300 dark:ring-slate-700/70">
                 <Calendar size={12} /> {todayStr}
               </span>
             </div>
 
-            <h1 className="mt-4 text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-slate-900">
+            <h1 className="mt-4 text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-slate-900 dark:text-white">
               {greeting}, {user.name}
             </h1>
-            <p className="mt-1 text-base font-semibold text-[var(--accent)]">
+            <p className="mt-1 text-base font-semibold text-[var(--accent)] dark:text-blue-300">
               Divisi {divisionLabel}
             </p>
-            <p className="mt-2 max-w-2xl text-xs sm:text-sm leading-relaxed text-slate-500">
+            <p className="mt-2 max-w-2xl text-xs sm:text-sm leading-relaxed text-slate-500 dark:text-slate-300">
               Pantau seluruh progres tim, tinjau antrian tugas Drive, dan ambil tindakan cepat terhadap pekerjaan yang membutuhkan revisi atau mendekati deadline.
             </p>
 
@@ -177,7 +177,7 @@ export default function HeadDashboard() {
               </Link>
               <Link
                 to="/reviews"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-medium text-slate-700 shadow-xs transition hover:border-blue-200 hover:text-[var(--accent)] hover:-translate-y-0.5"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-medium text-slate-700 shadow-xs transition hover:border-blue-200 hover:text-[var(--accent)] dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-blue-400/50 dark:hover:text-blue-300 hover:-translate-y-0.5"
               >
                 <ClipboardCheck size={15} />
                 Review Pengumpulan ({reviewStats.waitingReview + reviewStats.resentRevision})

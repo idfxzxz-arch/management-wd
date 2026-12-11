@@ -98,17 +98,17 @@ export default function WorkReports() {
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-lg border border-slate-200 bg-white/80 p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <p className="text-sm font-semibold text-slate-700">Completion Rate</p>
-                <p className="text-sm font-bold text-slate-900">{completionRate}%</p>
+            <div className="rounded-xl border border-slate-200 bg-white/80 p-4 dark:border-slate-700/60 dark:bg-[#111827]/80">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Completion Rate</p>
+                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{completionRate}%</p>
               </div>
               <ProgressBar value={completionRate} />
             </div>
-            <div className="rounded-lg border border-slate-200 bg-white/80 p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <p className="text-sm font-semibold text-slate-700">Average Progress</p>
-                <p className="text-sm font-bold text-slate-900">{averageProgress}%</p>
+            <div className="rounded-xl border border-slate-200 bg-white/80 p-4 dark:border-slate-700/60 dark:bg-[#111827]/80">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Average Progress</p>
+                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{averageProgress}%</p>
               </div>
               <ProgressBar value={averageProgress} />
             </div>
@@ -160,9 +160,9 @@ export default function WorkReports() {
               {
                 key: "avgProgress",
                 header: "Rata-rata Progress",
-                width: "170px",
+                width: "190px",
                 render: (row) => (
-                  <div className="min-w-[130px]">
+                  <div className="min-w-[155px]">
                     <ProgressBar value={row.avgProgress} />
                   </div>
                 ),
@@ -190,7 +190,7 @@ export default function WorkReports() {
                           href={item.link}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-100"
+                          className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700 hover:bg-blue-100 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-500/25"
                           title={item.title}
                         >
                           Drive <ExternalLink size={11} />
@@ -231,7 +231,7 @@ export default function WorkReports() {
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="section-title font-semibold text-slate-900">Laporan Mingguan</h2>
-          <div className="hidden items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 sm:flex">
+          <div className="hidden items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30 sm:flex">
             <CheckCircle2 size={14} />
             Deteksi otomatis aktif
           </div>
@@ -273,7 +273,7 @@ export default function WorkReports() {
                   title="Lihat detail laporan"
                   aria-label={`Lihat detail laporan ${row.staff}`}
                   onClick={() => setSelectedDailyReport(row)}
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 >
                   <Eye size={16} />
                 </button>

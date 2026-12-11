@@ -13,7 +13,7 @@ export default function ProgressBar({ value = 0, showLabel = true, size = "md" }
   return (
     <div className="w-full">
       {showLabel && (
-        <div className="mb-1.5 flex items-center justify-between text-xs font-medium">
+        <div className="mb-1.5 flex items-center justify-between gap-2 text-xs font-medium">
           <span className="text-slate-400">Progress Pengerjaan</span>
           <span className="font-semibold text-slate-800 dark:text-slate-200">{numValue}%</span>
         </div>

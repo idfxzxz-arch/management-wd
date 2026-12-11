@@ -59,18 +59,18 @@ export default function IndividualJobdesk() {
       <Search value={query} setValue={setQuery} placeholder="Cari tugas, staf, atau catatan" />
       <DataTable
         rows={rows}
-        minWidth="820px"
+        minWidth="780px"
         columns={[
-          { key: "assigneeId", header: "PIC", width: "130px", contentClassName: "font-medium text-slate-900", render: (row) => employeeName(row.assigneeId) },
-          { key: "divisionId", header: "Divisi", width: "160px", render: (row) => divisionName(row.divisionId) },
-          { key: "title", header: "Judul Tugas", width: "260px", contentClassName: "font-medium text-slate-900", render: (row) => <TaskPreview value={row.title} /> },
+          { key: "assigneeId", header: "PIC", width: "105px", contentClassName: "font-medium text-slate-900", render: (row) => employeeName(row.assigneeId) },
+          { key: "divisionId", header: "Divisi", width: "140px", render: (row) => divisionName(row.divisionId) },
+          { key: "title", header: "Judul Tugas", width: "200px", contentClassName: "font-medium text-slate-900", render: (row) => <TaskPreview value={row.title} /> },
           ...(hasWorkspace
-            ? [{ key: "targetStatus", header: "ACC Target", width: "155px", render: (row) => <Badge>{row.targetStatus || "Disetujui"}</Badge> }]
+            ? [{ key: "targetStatus", header: "ACC Target", width: "145px", render: (row) => <Badge>{row.targetStatus || "Disetujui"}</Badge> }]
             : []),
           {
             key: "deadline",
             header: "Deadline",
-            width: "145px",
+            width: "115px",
             render: (row) => {
               const meta = getDeadlineMeta(row);
               return (
@@ -88,13 +88,13 @@ export default function IndividualJobdesk() {
           {
             key: "status",
             header: "Status",
-            width: "200px",
+            width: "175px",
             render: (row) => <TaskStatusCell task={row} />,
           },
           {
             key: "actions",
             header: "Aksi",
-            width: hasWorkspace ? "128px" : "88px",
+            width: hasWorkspace ? "104px" : "76px",
             cellClassName: "align-middle",
             render: (row) => (
               <div className="flex items-center gap-1.5">
@@ -212,7 +212,7 @@ function TaskPreview({ value }) {
 
 function TaskStatusCell({ task }) {
   return (
-    <div className="min-w-[170px] rounded-md border border-slate-200 bg-white px-3 py-2 shadow-sm">
+    <div className="min-w-[155px] rounded-md border border-slate-200 bg-white px-2.5 py-2 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-slate-900">{task.status}</p>
