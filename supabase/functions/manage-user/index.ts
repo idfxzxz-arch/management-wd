@@ -82,6 +82,76 @@ Deno.serve(async (request) => {
       return json({ ok: true, deleted: { id: target.id, email: target.email, role: target.role } });
     }
 
+    if (action === "reset-password") {
+      const targetEmail = String(body.email || "").trim().toLowerCase();
+      const targetId = String(body.id || "").trim();
+      if (!targetEmail && !targetId) return json({ error: "Email atau ID user wajib diisi." }, 400);
+      if (targetEmail && targetEmail === actor.email.toLowerCase()) {
+        return json({ error: "Anda tidak dapat mereset password akun login sendiri." }, 400);
+      }
+
+      const password = String(body.password || "123456");
+      if (password.length < 6) return json({ error: "Password minimal 6 karakter." }, 400);
+
+      let query = adminClient.from("app_users").select("id, name, email, role, division_id, status, employee_id").limit(1);
+      query = targetEmail ? query.eq("email", targetEmail) : query.eq("id", targetId);
+      const { data: targetRows, error: targetError } = await query;
+      if (targetError) return json({ error: targetError.message }, 500);
+      const target = targetRows?.[0];
+      if (!target?.email) return json({ error: "User tidak ditemukan." }, 404);
+
+      const { data: authList, error: listError } = await adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      if (listError) throw listError;
+      const authUser = (authList.users || []).find((user) => user.email?.toLowerCase() === target.email.toLowerCase());
+
+      const userMetadata = {
+        name: target.name,
+        role: target.role,
+        division_id: target.division_id,
+        employee_id: target.employee_id,
+        app_user_id: target.id,
+      };
+
+      if (authUser?.id) {
+        const { error: updateError } = await adminClient.auth.admin.updateUserById(authUser.id, {
+          password,
+          email_confirm: true,
+          user_metadata: { ...(authUser.user_metadata || {}), ...userMetadata },
+        });
+        if (updateError) throw updateError;
+      } else {
+        const { error: createError } = await adminClient.auth.admin.createUser({
+          email: target.email,
+          password,
+          email_confirm: true,
+          user_metadata: userMetadata,
+        });
+        if (createError) throw createError;
+      }
+
+      const { error: markError } = await adminClient
+        .from("app_users")
+        .update({ must_change_password: true, password_set_at: null })
+        .eq("id", target.id);
+      if (markError) throw markError;
+
+      await adminClient.from("password_events").insert({
+        app_user_id: target.id,
+        email: target.email,
+        event: "temporary_reset",
+      });
+
+      await adminClient.from("activity_logs").insert({
+        actor: actor.name || actor.email,
+        division_id: "all",
+        action: `mereset password user "${target.name}" (${target.email})`,
+        time: new Date().toISOString().slice(0, 16).replace("T", " "),
+        severity: "warning",
+      });
+
+      return json({ ok: true, reset: { id: target.id, email: target.email, role: target.role }, password });
+    }
+
     if (action !== "create") return json({ error: "Aksi tidak didukung." }, 400);
 
     const name = String(body.name || "").trim();
