@@ -5,6 +5,7 @@ import DataTable from "../../components/DataTable";
 import Modal from "../../components/Modal";
 import { Page, Search } from "../../components/PageShell";
 import { getCurrentUser } from "../../utils/auth";
+import { logActivity } from "../../utils/activity";
 import { contains, isStaffLike } from "../../utils/helpers";
 import { useAppData } from "../../data/AppDataProvider";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
@@ -31,7 +32,7 @@ export default function ReviewTasks() {
     if (user?.role === "Kepala Divisi") return user.divisionId === "all" || row.divisionId === user.divisionId;
     return false;
   };
-  const canTakeReviewAction = (row) => canReview(row) && Boolean(row.driveLink) && READY_FOR_REVIEW.includes(row.status);
+  const canTakeReviewAction = (row) => canReview(row) && (Boolean(row.submittedAt) || Boolean(row.driveLink)) && READY_FOR_REVIEW.includes(row.status);
   const rows = useMemo(() => {
     return allRows.filter((row) => {
       const matchQuery = contains(`${row.taskTitle} ${row.staffName}`, query);
@@ -91,29 +92,32 @@ export default function ReviewTasks() {
       revision_history: revisionHistory,
     };
 
-    const { error: submissionError } = await supabase.from("task_submissions").update(payload).eq("id", row.id);
+    const history = [
+      ...(row.task?.history || []),
+      `${user?.name || "Reviewer"} ${status === "Diterima" ? "approve" : "meminta revisi"} pengumpulan tugas${feedback.trim() ? ` - ${feedback.trim()}` : ""}`,
+    ];
+
+    const [{ error: submissionError }, { error: taskError }] = await Promise.all([
+      supabase.from("task_submissions").update(payload).eq("id", row.id),
+      supabase
+        .from("tasks")
+        .update({
+          approval: status === "Diterima" ? "Approved" : "Revisi",
+          status: status === "Diterima" ? "Selesai" : "Revisi",
+          progress: status === "Diterima" ? 100 : row.task?.progress,
+          note: status === "Revisi" ? feedback.trim() : row.task?.note,
+          approved_at: status === "Diterima" ? reviewedAt : null,
+          approved_by: status === "Diterima" ? user?.name || "Reviewer" : null,
+          history,
+        })
+        .eq("id", row.taskId),
+    ]);
+
     if (submissionError) {
       setMessage(submissionError.message);
       setSaving(false);
       return;
     }
-
-    const history = [
-      ...(row.task?.history || []),
-      `${user?.name || "Reviewer"} ${status === "Diterima" ? "approve" : "meminta revisi"} pengumpulan tugas${feedback.trim() ? ` - ${feedback.trim()}` : ""}`,
-    ];
-    const { error: taskError } = await supabase
-      .from("tasks")
-      .update({
-        approval: status === "Diterima" ? "Approved" : "Revisi",
-        status: status === "Diterima" ? "Selesai" : "Revisi",
-        progress: status === "Diterima" ? 100 : row.task?.progress,
-        note: status === "Revisi" ? feedback.trim() : row.task?.note,
-        approved_at: status === "Diterima" ? reviewedAt : null,
-        approved_by: status === "Diterima" ? user?.name || "Reviewer" : null,
-        history,
-      })
-      .eq("id", row.taskId);
 
     if (taskError) {
       setMessage(taskError.message);
@@ -121,18 +125,17 @@ export default function ReviewTasks() {
       return;
     }
 
-    await supabase.from("activity_logs").insert({
+    logActivity({
       actor: user?.name || "Reviewer",
-      division_id: row.divisionId,
+      divisionId: row.divisionId,
       action: `${status === "Diterima" ? "approve" : "meminta revisi"} pengumpulan "${row.taskTitle}"`,
-      time: new Date().toISOString().slice(0, 16).replace("T", " "),
       severity: status === "Diterima" ? "success" : "warning",
     });
 
     setSaving(false);
     setFeedback("");
     setMessage(status === "Diterima" ? "Tugas berhasil diapprove." : "Status revisi berhasil dikirim.");
-    reload();
+    reload(["tasks", "taskSubmissions"]);
   }
 
   return (
@@ -203,6 +206,11 @@ export default function ReviewTasks() {
                 <DriveLink href={row.driveLink} />
                 <p className="text-xs text-slate-400">{formatDateTime(row.submittedAt)}</p>
               </div>
+            ) : row.submittedAt ? (
+              <div className="space-y-1">
+                <span className="inline-flex rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Dikumpulkan (Tanpa Drive)</span>
+                <p className="text-xs text-slate-400">{formatDateTime(row.submittedAt)}</p>
+              </div>
             ) : <span className="text-slate-400">Belum dikumpulkan</span>,
           },
           {
@@ -266,7 +274,7 @@ export default function ReviewTasks() {
             </div>
             <Info label="Deskripsi Tugas" value={selected.taskDescription || "-"} wide />
             <Info label="Catatan Pengumpulan" value={selected.submissionNote || "-"} wide />
-            <Info label="Link Google Drive" value={selected.driveLink ? <DriveLink href={selected.driveLink} /> : "-"} wide />
+            <Info label="Link Google Drive" value={selected.driveLink ? <DriveLink href={selected.driveLink} /> : selected.submittedAt ? "Dikumpulkan tanpa link Drive" : "-"} wide />
             <Info label="Feedback Reviewer" value={selected.headFeedback || "-"} wide />
             <section className="rounded-lg border border-slate-200 bg-slate-50 p-3">
               <p className="text-xs font-bold uppercase text-slate-500">Riwayat Revisi</p>

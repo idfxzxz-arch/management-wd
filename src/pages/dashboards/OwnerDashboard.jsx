@@ -109,13 +109,11 @@ function DivisionPerformanceChart({ divisions, tasks }) {
   const rows = divisions
     .map((division) => {
       const divisionTasks = tasks.filter((task) => String(task.divisionId) === String(division.id));
-      const value = divisionTasks.length
-        ? Math.round(divisionTasks.reduce((sum, task) => sum + (Number(task.progress) || 0), 0) / divisionTasks.length)
-        : 0;
+      const doneCount = divisionTasks.filter((task) => task.status === "Selesai" || task.approval === "Approved").length;
       const late = divisionTasks.filter((task) => task.status === "Terlambat" || daysUntil(task.deadline) < 0).length;
-      return { ...division, value, taskCount: divisionTasks.length, late };
+      return { ...division, doneCount, taskCount: divisionTasks.length, late };
     })
-    .sort((a, b) => b.value - a.value);
+    .sort((a, b) => b.doneCount - a.doneCount);
 
   return (
     <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_6px_22px_-6px_rgba(15,23,42,0.05)] sm:p-6">
@@ -126,7 +124,7 @@ function DivisionPerformanceChart({ divisions, tasks }) {
           </div>
           <div>
             <h2 className="text-base font-semibold text-slate-900">Performa Divisi</h2>
-            <p className="text-xs text-slate-500">Rata-rata progres tugas per divisi.</p>
+            <p className="text-xs text-slate-500">Rekap penyelesaian tugas per divisi.</p>
           </div>
         </div>
         <Link to="/divisions" className="text-xs font-medium text-blue-600 hover:underline">Lihat Semua</Link>
@@ -134,18 +132,14 @@ function DivisionPerformanceChart({ divisions, tasks }) {
       <div className="mt-5 space-y-3">
         {rows.map((division) => (
           <div key={division.id} className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 transition hover:border-blue-200">
-            <div className="mb-2 flex items-center justify-between gap-3 text-xs">
+            <div className="flex items-center justify-between gap-3 text-xs">
               <div className="min-w-0">
                 <p className="truncate font-semibold text-slate-900">{division.name}</p>
                 <p className="text-[11px] text-slate-500">{division.taskCount} tugas • {division.late} terlambat</p>
               </div>
-              <span className="font-semibold text-blue-700 text-sm">{division.value}%</span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-slate-200/80">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-blue-500 to-emerald-400 transition-all duration-500"
-                style={{ width: `${division.value}%` }}
-              />
+              <span className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+                {division.doneCount}/{division.taskCount} Selesai
+              </span>
             </div>
           </div>
         ))}
@@ -248,18 +242,17 @@ export default function OwnerDashboard() {
           <div className="grid gap-3 sm:grid-cols-2 lg:min-w-[380px]">
             <div className="rounded-2xl border border-[#e3ebff] bg-white p-4 shadow-xs transition hover:border-blue-200 dark:border-slate-700/60 dark:bg-[#111827]/75 dark:hover:border-blue-500/40">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Progress Perusahaan</p>
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Capaian Perusahaan</p>
                 <span className="rounded-full bg-[#eff4ff] px-2 py-0.5 text-[10px] font-medium text-[var(--accent)] dark:bg-blue-500/15 dark:text-blue-300">
-                  {done}/{tasks.length} Selesai
+                  {tasks.length} Total
                 </span>
               </div>
-              <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">{progress}%</p>
-              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                <div
-                  className="h-full rounded-full bg-[var(--accent)] transition-all duration-700"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
+              <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+                {done}/{tasks.length}
+              </p>
+              <p className="mt-2 text-[11px] text-slate-400">
+                {done} selesai • {inProgress} proses
+              </p>
             </div>
 
             <div className="rounded-2xl border border-[#e3ebff] bg-white p-4 shadow-xs transition hover:border-blue-200 dark:border-slate-700/60 dark:bg-[#111827]/75 dark:hover:border-blue-500/40">
@@ -284,7 +277,7 @@ export default function OwnerDashboard() {
         <StatCard title="Total Staf" value={totalStaff} icon={Users} tone="purple" subtitle="Anggota terdaftar" />
         <StatCard title="Menunggu Review" value={reviewQueueCount} icon={Clock3} tone="yellow" subtitle="Drive siap dicek" />
         <StatCard title="Tugas Terlambat" value={late} icon={AlertTriangle} tone="red" subtitle="Perlu tindak lanjut" />
-        <StatCard title="Tugas Selesai" value={done} icon={CheckCircle2} tone="green" subtitle={`${progress}% total terselesaikan`} />
+        <StatCard title="Tugas Selesai" value={done} icon={CheckCircle2} tone="green" subtitle={`Dari ${tasks.length} total tugas`} />
       </div>
 
       {/* Analytics Charts */}

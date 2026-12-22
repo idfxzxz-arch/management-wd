@@ -37,6 +37,85 @@ export function isTargetOwner(user) {
   return user?.role === "Owner";
 }
 
+const PIC_FALLBACK_STYLES = [
+  {
+    key: "teal",
+    label: "Teal",
+    chip: "border-teal-300 bg-teal-50 text-teal-800 dark:border-teal-500/40 dark:bg-teal-950/55 dark:text-teal-200",
+    pill: "border-teal-200 bg-teal-50 text-teal-800 dark:border-teal-500/35 dark:bg-teal-950/50 dark:text-teal-200",
+    dot: "bg-teal-500",
+  },
+  {
+    key: "amber",
+    label: "Oranye",
+    chip: "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-950/55 dark:text-amber-200",
+    pill: "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/35 dark:bg-amber-950/50 dark:text-amber-200",
+    dot: "bg-amber-500",
+  },
+  {
+    key: "emerald",
+    label: "Hijau",
+    chip: "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-950/55 dark:text-emerald-200",
+    pill: "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-950/50 dark:text-emerald-200",
+    dot: "bg-emerald-500",
+  },
+  {
+    key: "cyan",
+    label: "Cyan",
+    chip: "border-cyan-300 bg-cyan-50 text-cyan-800 dark:border-cyan-500/40 dark:bg-cyan-950/55 dark:text-cyan-200",
+    pill: "border-cyan-200 bg-cyan-50 text-cyan-800 dark:border-cyan-500/35 dark:bg-cyan-950/50 dark:text-cyan-200",
+    dot: "bg-cyan-500",
+  },
+];
+
+export function getPicColorStyle(employee) {
+  const email = String(employee?.email || "").toLowerCase();
+  const name = String(employee?.name || "").toLowerCase();
+
+  if (email === "tegardarmawan59@gmail.com" || /\btegar\b/.test(name)) {
+    return {
+      key: "red",
+      label: "Merah",
+      chip: "border-red-300 bg-red-50 text-red-800 dark:border-red-500/40 dark:bg-red-950/60 dark:text-red-200",
+      pill: "border-red-200 bg-red-50 text-red-800 dark:border-red-500/35 dark:bg-red-950/50 dark:text-red-200",
+      dot: "bg-red-500",
+    };
+  }
+
+  if (email === "naylarizki16@gmail.com" || /\bnayla\b/.test(name)) {
+    return {
+      key: "pink",
+      label: "Pink",
+      chip: "border-pink-300 bg-pink-50 text-pink-800 dark:border-pink-500/40 dark:bg-pink-950/60 dark:text-pink-200",
+      pill: "border-pink-200 bg-pink-50 text-pink-800 dark:border-pink-500/35 dark:bg-pink-950/50 dark:text-pink-200",
+      dot: "bg-pink-500",
+    };
+  }
+
+  if (email === "ayu808485@gmail.com" || /\bayu\b/.test(name)) {
+    return {
+      key: "purple",
+      label: "Ungu",
+      chip: "border-purple-300 bg-purple-50 text-purple-800 dark:border-purple-500/40 dark:bg-purple-950/60 dark:text-purple-200",
+      pill: "border-purple-200 bg-purple-50 text-purple-800 dark:border-purple-500/35 dark:bg-purple-950/50 dark:text-purple-200",
+      dot: "bg-purple-500",
+    };
+  }
+
+  if (email === "dosenwildandeni@gmail.com" || /\bwildan\b/.test(name) || employee?.role === "Owner") {
+    return {
+      key: "blue",
+      label: "Biru",
+      chip: "border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-500/40 dark:bg-blue-950/60 dark:text-blue-200",
+      pill: "border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-500/35 dark:bg-blue-950/50 dark:text-blue-200",
+      dot: "bg-blue-500",
+    };
+  }
+
+  const index = Math.abs(Number(employee?.id) || name.length) % PIC_FALLBACK_STYLES.length;
+  return PIC_FALLBACK_STYLES[index];
+}
+
 export function toLocalDateKey(date = new Date()) {
   const d = date instanceof Date ? date : new Date(date);
   if (Number.isNaN(d.getTime())) return "";

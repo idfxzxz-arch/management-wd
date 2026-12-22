@@ -17,6 +17,7 @@ const dotStyles = {
   Menunggu: { dot: "bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.55)]", text: "text-amber-600 dark:text-amber-400" },
   "Menunggu Konfirmasi": { dot: "bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.55)]", text: "text-amber-600 dark:text-amber-400" },
   "Menunggu Review": { dot: "bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.55)]", text: "text-amber-600 dark:text-amber-400" },
+  "Menunggu ACC": { dot: "bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.55)]", text: "text-amber-600 dark:text-amber-400" },
   "Menunggu Approval": { dot: "bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.55)]", text: "text-amber-600 dark:text-amber-400" },
   "Menunggu ACC Owner": { dot: "bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.55)]", text: "text-amber-600 dark:text-amber-400" },
   Review: { dot: "bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.55)]", text: "text-amber-600 dark:text-amber-400" },

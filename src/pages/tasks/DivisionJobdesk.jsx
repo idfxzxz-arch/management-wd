@@ -3,6 +3,7 @@ import Badge from "../../components/Badge";
 import DataTable from "../../components/DataTable";
 import Modal from "../../components/Modal";
 import { getCurrentUser } from "../../utils/auth";
+import { logActivity } from "../../utils/activity";
 import { contains, isStaffLike } from "../../utils/helpers";
 import { Page, Search } from "../../components/PageShell";
 import { useAppData } from "../../data/AppDataProvider";
@@ -42,7 +43,7 @@ export default function DivisionJobdesk() {
         ]}
       />
       <Modal open={canManage && open} title="Form Tambah Jobdesk" size="lg" onClose={() => setOpen(false)}>
-        <JobdeskForm divisions={divisions} employees={employees} user={user} divisionName={divisionName} onNotice={setNotice} onSaved={() => { setOpen(false); reload(); }} />
+        <JobdeskForm divisions={divisions} employees={employees} user={user} divisionName={divisionName} onNotice={setNotice} onSaved={() => { setOpen(false); reload(["tasks"]); }} />
       </Modal>
     </Page>
   );
@@ -142,12 +143,6 @@ function JobdeskForm({ divisions, employees, user, divisionName, onNotice, onSav
     }
 
     setSaving(true);
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) {
-      setMessage("Session login belum aktif. Silakan logout lalu login ulang.");
-      setSaving(false);
-      return;
-    }
 
     const buildPayload = (targetAssignee, targetDivisionId) => ({
       division_id: targetDivisionId,
@@ -179,53 +174,60 @@ function JobdeskForm({ divisions, employees, user, divisionName, onNotice, onSav
       return;
     }
 
-    let sentCount = 0;
-    let queuedCount = 0;
-    let failedMessage = "";
-    for (const createdTask of createdTasks || []) {
-      const targetAssignee = isBroadcast
-        ? broadcastAssignees.find((employee) => String(employee.id) === String(createdTask.assignee_id))
-        : assignee;
-      if (!targetAssignee) continue;
-      const emailResult = await queueTaskEmailNotification({
-        task: createdTask,
-        assignee: targetAssignee,
-        actorName: user?.name || form.assignedBy,
-        divisionName: divisionName(createdTask.division_id),
-      });
-      if (emailResult.sent) sentCount += 1;
-      else if (emailResult.queued) queuedCount += 1;
-      if (!emailResult.sent && emailResult.error && !failedMessage) failedMessage = emailResult.error;
-    }
-
-    if (isBroadcast) {
-      const total = createdTasks?.length || 0;
-      const emailInfo = sentCount
-        ? `${sentCount} email terkirim`
-        : queuedCount
-          ? `${queuedCount} email masuk antrean`
-          : failedMessage
-            ? `email belum terkirim: ${failedMessage}`
-            : "tidak ada email terkirim";
-      onNotice(`${total} jobdesk tersimpan untuk semua divisi dan anggota. ${emailInfo}.`);
-    } else if (sentCount) {
-      onNotice(`Tugas tersimpan dan email notifikasi terkirim ke ${assignee.email}.`);
-    } else if (queuedCount) {
-      onNotice(`Tugas tersimpan, tapi email belum terkirim ke ${assignee.email}: ${failedMessage || "function email belum aktif."}`);
-    } else {
-      onNotice(`Tugas tersimpan, tapi antrean email gagal dibuat: ${failedMessage || "cek konfigurasi email."}`);
-    }
-
-    await supabase.from("activity_logs").insert({
+    logActivity({
       actor: user?.name || form.assignedBy,
-      division_id: form.divisionId,
+      divisionId: form.divisionId,
       action: isBroadcast ? `membuat jobdesk "${form.title}" untuk semua divisi` : `membuat jobdesk "${form.title}"`,
-      time: new Date().toISOString().slice(0, 16).replace("T", " "),
       severity: user?.role === "Owner" || user?.role === "Wakil Owner" || user?.role === "Developer" ? "owner" : "info",
     });
 
+    onNotice(
+      isBroadcast
+        ? `${createdTasks?.length || 0} jobdesk tersimpan untuk semua divisi dan anggota.`
+        : `Tugas "${form.title}" berhasil disimpan.`
+    );
     setSaving(false);
     onSaved();
+
+    // Send email notifications in background so button responds immediately
+    void (async () => {
+      let sentCount = 0;
+      let queuedCount = 0;
+      let failedMessage = "";
+      const results = await Promise.all(
+        (createdTasks || []).map((createdTask) => {
+          const targetAssignee = isBroadcast
+            ? broadcastAssignees.find((employee) => String(employee.id) === String(createdTask.assignee_id))
+            : assignee;
+          if (!targetAssignee) return Promise.resolve(null);
+          return queueTaskEmailNotification({
+            task: createdTask,
+            assignee: targetAssignee,
+            actorName: user?.name || form.assignedBy,
+            divisionName: divisionName(createdTask.division_id),
+          });
+        })
+      );
+      for (const emailResult of results) {
+        if (!emailResult) continue;
+        if (emailResult.sent) sentCount += 1;
+        else if (emailResult.queued) queuedCount += 1;
+        if (!emailResult.sent && emailResult.error && !failedMessage) failedMessage = emailResult.error;
+      }
+      if (isBroadcast) {
+        const total = createdTasks?.length || 0;
+        const emailInfo = sentCount
+          ? `${sentCount} email terkirim`
+          : queuedCount
+            ? `${queuedCount} email masuk antrean`
+            : failedMessage
+              ? `email belum terkirim: ${failedMessage}`
+              : "tidak ada email terkirim";
+        onNotice(`${total} jobdesk tersimpan untuk semua divisi dan anggota. ${emailInfo}.`);
+      } else if (sentCount && assignee?.email) {
+        onNotice(`Tugas tersimpan dan email notifikasi terkirim ke ${assignee.email}.`);
+      }
+    })();
   }
 
   return (

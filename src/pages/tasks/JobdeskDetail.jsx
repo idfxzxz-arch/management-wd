@@ -2,11 +2,11 @@ import { Link, useParams } from "react-router-dom";
 import { useState } from "react";
 import { ExternalLink, FolderOpen } from "lucide-react";
 import Badge from "../../components/Badge";
-import ProgressBar from "../../components/ProgressBar";
 import { useAppData } from "../../data/AppDataProvider";
 import { Page } from "../../components/PageShell";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 import { getCurrentUser } from "../../utils/auth";
+import { logActivity } from "../../utils/activity";
 import { buildSubmissionRows } from "../../utils/submissions";
 import { isManagementRole, isStaffLike } from "../../utils/helpers";
 import { hasTargetWorkspaceAccess } from "../../utils/targetAccess";
@@ -40,11 +40,10 @@ export default function JobdeskDetail() {
             <Info label="Pemberi Tugas" value={task.assignedByName} />
             <Info label="Deadline" value={task.deadline} />
             <Info label="Prioritas" value={<Badge>{task.priority}</Badge>} />
-            <Info label="Status" value={<Badge>{task.status}</Badge>} />
-            <Info label="Status Review" value={<Badge>{submissionRow?.status || task.approval}</Badge>} />
+            <Info label="Status" value={<Badge>{task.status === "Menunggu Review" ? "Menunggu ACC" : task.status}</Badge>} />
+            <Info label="Status Pengumpulan" value={<Badge>{submissionRow?.status === "Menunggu Review" ? "Menunggu ACC" : (submissionRow?.status || task.approval)}</Badge>} />
             {hasWorkspace && <Info label="ACC Target Owner" value={<Badge>{task.targetStatus || "Disetujui"}</Badge>} />}
           </div>
-          <div className="mt-5"><ProgressBar value={task.progress} /></div>
           {hasWorkspace && task.ownerEvalNote && (
             <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
               <p className="text-xs font-bold uppercase text-amber-700">Evaluasi / Peringatan Owner</p>
@@ -74,19 +73,17 @@ export default function JobdeskDetail() {
         </section>
         <div className="space-y-4">
           {isCurrentAssignee ? (
-            <>
-              {hasWorkspace && (
-                <section className="rounded border border-slate-200 bg-white p-5 shadow-sm">
-                  <WorkNotesForm task={task} user={user} onSaved={reload} />
-                </section>
-              )}
-              <section className="rounded border border-slate-200 bg-white p-5 shadow-sm">
-                <ProgressUpdate task={task} submission={submissionRow} user={user} onSaved={reload} />
-              </section>
-              <section className="rounded border border-slate-200 bg-white p-5 shadow-sm">
-                <SubmissionForm task={task} submission={submissionRow} user={user} employeeName={employeeName} employeeRole={employeeRole} onSaved={reload} />
-              </section>
-            </>
+            <section className="rounded border border-slate-200 bg-white p-5 shadow-sm">
+              <SubmissionForm
+                task={task}
+                submission={submissionRow}
+                user={user}
+                employeeName={employeeName}
+                employeeRole={employeeRole}
+                hasWorkspace={hasWorkspace}
+                onSaved={() => reload(["tasks", "taskSubmissions"])}
+              />
+            </section>
           ) : (
             <DriveAccess submission={submissionRow} />
           )}
@@ -115,7 +112,7 @@ function DriveAccess({ submission }) {
       </div>
       <h2 className="mt-4 font-semibold text-slate-900">Hasil Pekerjaan PIC</h2>
       <p className="mt-1 text-sm leading-6 text-slate-500">
-        Buka folder Google Drive untuk melihat file yang telah dikumpulkan.
+        Ringkasan pengumpulan hasil pekerjaan atau folder Google Drive dari PIC.
       </p>
       {submission?.driveLink ? (
         <a
@@ -127,9 +124,14 @@ function DriveAccess({ submission }) {
           Buka Google Drive
           <ExternalLink size={17} />
         </a>
+      ) : submission?.submittedAt ? (
+        <div className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          Tugas sudah dikumpulkan tanpa link Google Drive.
+          {submission.submissionNote && <p className="mt-1 text-xs">{submission.submissionNote}</p>}
+        </div>
       ) : (
         <div className="mt-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
-          PIC belum mengirimkan link Google Drive.
+          PIC belum mengumpulkan hasil pekerjaan.
         </div>
       )}
       {submission?.submittedAt && (
@@ -141,10 +143,12 @@ function DriveAccess({ submission }) {
   );
 }
 
-function SubmissionForm({ task, submission, user, employeeName, employeeRole, onSaved }) {
+function SubmissionForm({ task, submission, user, employeeName, employeeRole, hasWorkspace, onSaved }) {
   const [note, setNote] = useState(submission?.submissionNote || "");
   const [driveLink, setDriveLink] = useState(submission?.driveLink || "");
+  const [workNotes, setWorkNotes] = useState(task.workNotes || "");
   const [saving, setSaving] = useState(false);
+  const [savingNotes, setSavingNotes] = useState(false);
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState("");
   const isAssignee = String(user?.employeeId) === String(task.assigneeId);
@@ -152,13 +156,44 @@ function SubmissionForm({ task, submission, user, employeeName, employeeRole, on
   const alreadySubmitted = submission?.status === "Menunggu Review" || submission?.status === "Revisi Dikirim Ulang";
   const approved = submission?.status === "Diterima";
 
+  async function saveWorkNotesOnly() {
+    setMessage("");
+    setSuccess("");
+    if (!isSupabaseConfigured) {
+      setMessage("Koneksi data belum dikonfigurasi.");
+      return;
+    }
+    setSavingNotes(true);
+    const { error } = await supabase
+      .from("tasks")
+      .update({
+        work_notes: workNotes.trim(),
+        history: [...(task.history || []), `${user?.name || "PIC"} memperbarui notulen kerja`],
+      })
+      .eq("id", task.id);
+
+    if (error) {
+      setMessage(error.message);
+      setSavingNotes(false);
+      return;
+    }
+    setSavingNotes(false);
+    setSuccess("Notulen kerja berhasil disimpan.");
+    logActivity({
+      actor: user?.name || "PIC",
+      divisionId: task.divisionId,
+      action: `memperbarui notulen kerja "${task.title}"`,
+    });
+    onSaved();
+  }
+
   async function submit(event) {
     event.preventDefault();
     setMessage("");
     setSuccess("");
 
     if (!canSubmit) {
-      setMessage(approved ? "Tugas sudah diterima dan tidak bisa dikirim ulang." : "Hanya penerima tugas yang bisa mengumpulkan tugas.");
+      setMessage(approved ? "Tugas sudah di-ACC dan tidak bisa dikirim ulang." : "Hanya penerima tugas yang bisa mengumpulkan tugas.");
       return;
     }
 
@@ -167,27 +202,18 @@ function SubmissionForm({ task, submission, user, employeeName, employeeRole, on
       return;
     }
 
-    if (!driveLink.trim()) {
-      setMessage("Link Google Drive wajib diisi.");
-      return;
-    }
-
-    let driveUrl;
-    try {
-      driveUrl = new URL(driveLink.trim());
-    } catch {
-      setMessage("Format link Google Drive tidak valid.");
-      return;
-    }
-    if (driveUrl.protocol !== "https:" || !["drive.google.com", "docs.google.com"].includes(driveUrl.hostname)) {
-      setMessage("Gunakan link resmi Google Drive atau Google Docs dengan HTTPS.");
-      return;
-    }
-
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) {
-      setMessage("Session login belum aktif. Silakan logout lalu login ulang.");
-      return;
+    if (driveLink.trim()) {
+      let driveUrl;
+      try {
+        driveUrl = new URL(driveLink.trim());
+      } catch {
+        setMessage("Format link Google Drive tidak valid.");
+        return;
+      }
+      if (driveUrl.protocol !== "https:" || !["drive.google.com", "docs.google.com"].includes(driveUrl.hostname)) {
+        setMessage("Gunakan link resmi Google Drive atau Google Docs dengan HTTPS.");
+        return;
+      }
     }
 
     setSaving(true);
@@ -207,9 +233,10 @@ function SubmissionForm({ task, submission, user, employeeName, employeeRole, on
       : submission?.revisionHistory || [];
     const nextStatus = resubmittingRevision ? "Revisi Dikirim Ulang" : "Menunggu Review";
 
+    const hasDriveLink = Boolean(driveLink.trim());
     const history = [
       ...(task.history || []),
-      `${user?.name || "Staff"} ${resubmittingRevision ? "mengirim ulang revisi" : "mengumpulkan tugas"} via Google Drive${note ? ` - ${note}` : ""}`,
+      `${user?.name || "Staff"} ${resubmittingRevision ? "mengirim ulang revisi" : "mengumpulkan hasil"}${hasDriveLink ? " via Google Drive" : ""} (Menunggu ACC)${note ? ` - ${note}` : ""}`,
     ];
 
     const submissionPayload = {
@@ -232,28 +259,27 @@ function SubmissionForm({ task, submission, user, employeeName, employeeRole, on
       revision_history: revisionHistory,
     };
 
-    const { error: submissionError } = await supabase
-      .from("task_submissions")
-      .upsert(submissionPayload, { onConflict: "task_id" });
+    const taskUpdatePayload = {
+      status: nextStatus,
+      approval: "Menunggu Review",
+      submission_note: note.trim(),
+      submission_file_url: driveLink.trim(),
+      submission_file_name: hasDriveLink ? "Google Drive" : "",
+      submitted_at: submittedAt,
+      history,
+      ...(hasWorkspace ? { work_notes: workNotes.trim() } : {}),
+    };
+
+    const [{ error: submissionError }, { error }] = await Promise.all([
+      supabase.from("task_submissions").upsert(submissionPayload, { onConflict: "task_id" }),
+      supabase.from("tasks").update(taskUpdatePayload).eq("id", task.id),
+    ]);
 
     if (submissionError) {
       setMessage(submissionError.message);
       setSaving(false);
       return;
     }
-
-    const { error } = await supabase
-      .from("tasks")
-      .update({
-        status: nextStatus,
-        approval: "Menunggu Review",
-        submission_note: note.trim(),
-        submission_file_url: driveLink.trim(),
-        submission_file_name: "Google Drive",
-        submitted_at: submittedAt,
-        history,
-      })
-      .eq("id", task.id);
 
     if (error) {
       const isPolicyError = error.message.toLowerCase().includes("row-level security");
@@ -262,44 +288,76 @@ function SubmissionForm({ task, submission, user, employeeName, employeeRole, on
       return;
     }
 
-    await supabase.from("activity_logs").insert({
+    logActivity({
       actor: user?.name || "Staff",
-      division_id: task.divisionId,
-      action: `${resubmittingRevision ? "mengirim ulang revisi" : "mengumpulkan tugas"} "${task.title}" melalui Google Drive`,
-      time: new Date().toISOString().slice(0, 16).replace("T", " "),
+      divisionId: task.divisionId,
+      action: `${resubmittingRevision ? "mengirim ulang revisi" : "mengumpulkan tugas"} "${task.title}"${hasDriveLink ? " melalui Google Drive" : ""} (Menunggu ACC)`,
       severity: "info",
     });
 
     setSaving(false);
     onSaved();
-    setSuccess(resubmittingRevision ? "Revisi berhasil dikirim ulang dan menunggu review." : "Tugas berhasil dikumpulkan dan menunggu review.");
+    setSuccess(resubmittingRevision ? "Revisi berhasil dikirim ulang dan otomatis berstatus Menunggu ACC." : "Tugas berhasil dikumpulkan dan otomatis berstatus Menunggu ACC.");
   }
 
   return (
     <form onSubmit={submit}>
-      <h2 className="font-semibold text-slate-900">Kumpulkan Tugas</h2>
-      <p className="mt-1 text-sm leading-6 text-slate-500">Kirim link hasil pekerjaan untuk direview. Progres tidak otomatis menjadi 100%.</p>
+      <h2 className="font-semibold text-slate-900">Kumpulkan Hasil Pekerjaan</h2>
+      <p className="mt-1 text-sm leading-6 text-slate-500">
+        Kumpulkan tugas langsung (link Google Drive bersifat opsional). Setelah dikirim, status otomatis menjadi <strong>Menunggu ACC</strong>.
+      </p>
       <div className="mt-4 space-y-4">
         {message && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{message}</div>}
         {success && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{success}</div>}
-        {alreadySubmitted && <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">Status: Menunggu Review.</div>}
-        {approved && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">Status: Diterima. Pengiriman ulang ditutup.</div>}
+        {alreadySubmitted && (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800">
+            Status: Menunggu ACC — Hasil sudah dikirim, tinggal menunggu review/ACC.
+          </div>
+        )}
+        {approved && (
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">
+            Status: Sudah Di-ACC / Selesai.
+          </div>
+        )}
         <label className="form-field">
-          <span className="form-label">Link Google Drive</span>
-          <input className="form-control text-sm" placeholder="https://drive.google.com/..." value={driveLink} onChange={(event) => setDriveLink(event.target.value)} disabled={!canSubmit} />
+          <span className="form-label">Link Google Drive (Opsional)</span>
+          <input className="form-control text-sm" placeholder="https://drive.google.com/... (boleh dikosongkan)" value={driveLink} onChange={(event) => setDriveLink(event.target.value)} disabled={!canSubmit} />
         </label>
         <label className="form-field">
-          <span className="form-label">Catatan Pengumpulan</span>
+          <span className="form-label">Catatan Pengumpulan (Opsional)</span>
           <textarea className="form-control" placeholder="Catatan pengumpulan" value={note} onChange={(event) => setNote(event.target.value)} disabled={!canSubmit} />
         </label>
         {submission?.driveLink && (
-          <a className="text-sm font-semibold text-navy-700 hover:underline" href={submission.driveLink} target="_blank" rel="noreferrer">
+          <a className="inline-block text-sm font-semibold text-navy-700 hover:underline" href={submission.driveLink} target="_blank" rel="noreferrer">
             Link terkirim: Google Drive
           </a>
         )}
-        <button disabled={saving || !canSubmit} className="w-full rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70">
-          {saving ? "Mengirim..." : submission?.status === "Revisi" ? "Submit Ulang Revisi" : "Submit Tugas"}
+        <button disabled={saving || !canSubmit} className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-70">
+          {saving ? "Mengirim..." : submission?.status === "Revisi" ? "Kirim Ulang (Menunggu ACC)" : "Kumpulkan Tugas (Menunggu ACC)"}
         </button>
+
+        {hasWorkspace && (
+          <div className="border-t border-slate-200 pt-4 space-y-2.5">
+            <label className="form-field">
+              <span className="form-label">Notulen Kerja (Edit Mandiri)</span>
+              <textarea
+                rows={3}
+                className="form-control"
+                placeholder="Catat tambahan pengerjaan atau poin harian Anda..."
+                value={workNotes}
+                onChange={(e) => setWorkNotes(e.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              disabled={savingNotes}
+              onClick={saveWorkNotesOnly}
+              className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-70"
+            >
+              {savingNotes ? "Menyimpan..." : "Simpan Notulen Kerja"}
+            </button>
+          </div>
+        )}
       </div>
     </form>
   );
@@ -307,150 +365,4 @@ function SubmissionForm({ task, submission, user, employeeName, employeeRole, on
 
 function Info({ label, value }) {
   return <div className="rounded bg-slate-50 p-3"><p className="text-xs font-semibold uppercase text-slate-500">{label}</p><div className="mt-1 text-sm font-semibold text-slate-800">{value}</div></div>;
-}
-
-function WorkNotesForm({ task, user, onSaved }) {
-  const [workNotes, setWorkNotes] = useState(task.workNotes || "");
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
-
-  async function save(event) {
-    event.preventDefault();
-    setMessage("");
-    if (!isSupabaseConfigured) {
-      setMessage("Koneksi data belum dikonfigurasi.");
-      return;
-    }
-    setSaving(true);
-    const { error } = await supabase
-      .from("tasks")
-      .update({
-        work_notes: workNotes.trim(),
-        history: [...(task.history || []), `${user?.name || "PIC"} memperbarui notulen kerja`],
-      })
-      .eq("id", task.id);
-
-    if (error) {
-      setMessage(error.message);
-      setSaving(false);
-      return;
-    }
-    setSaving(false);
-    setMessage("Notulen kerja tersimpan.");
-    onSaved();
-  }
-
-  return (
-    <form onSubmit={save}>
-      <h2 className="font-semibold text-slate-900">Notulen Kerja (Edit Mandiri)</h2>
-      <p className="mt-1 text-sm leading-6 text-slate-500">Catat tambahan pengerjaan, revisi brief, atau poin harian langsung dari sini.</p>
-      <div className="mt-4 space-y-3">
-        {message && <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-700">{message}</div>}
-        <textarea
-          rows={3}
-          className="form-control"
-          placeholder="Tulis catatan atau notulen kerja Anda..."
-          value={workNotes}
-          onChange={(e) => setWorkNotes(e.target.value)}
-        />
-        <button disabled={saving} className="w-full rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-70">
-          {saving ? "Menyimpan..." : "Simpan Notulen Kerja"}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function ProgressUpdate({ task, submission, user, onSaved }) {
-  const [progress, setProgress] = useState(Math.min(task.progress || 0, 95));
-  const [note, setNote] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
-  const isAssignee = String(user?.employeeId) === String(task.assigneeId);
-  const reviewLocked = ["Menunggu Review", "Revisi Dikirim Ulang", "Diterima"].includes(submission?.status);
-  const canUpdate = isAssignee && !reviewLocked;
-
-  async function submit(event) {
-    event.preventDefault();
-    setMessage("");
-
-    if (!isSupabaseConfigured) {
-      setMessage("Koneksi data belum dikonfigurasi.");
-      return;
-    }
-
-    if (!canUpdate) {
-      setMessage("Progress dikunci selama tugas sedang direview.");
-      return;
-    }
-
-    const nextStatus = task.status === "Terlambat" ? "Terlambat" : progress > 0 ? "Proses" : "Belum Mulai";
-
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) {
-      setMessage("Session login belum aktif. Silakan logout lalu login ulang.");
-      return;
-    }
-
-    setSaving(true);
-    const history = [
-      ...(task.history || []),
-      `${user?.name || "Staf"} mengubah progress menjadi ${progress}% (${nextStatus})${note ? ` - ${note}` : ""}`,
-    ];
-
-    const { error } = await supabase
-      .from("tasks")
-      .update({
-        progress,
-        status: nextStatus,
-        note: note || task.note,
-        history,
-      })
-      .eq("id", task.id);
-
-    if (error) {
-      const isPolicyError = error.message.toLowerCase().includes("row-level security");
-      setMessage(isPolicyError ? "Anda hanya dapat memperbarui progres tugas milik sendiri." : error.message);
-      setSaving(false);
-      return;
-    }
-
-    await supabase.from("activity_logs").insert({
-      actor: user?.name || "Staf",
-      division_id: task.divisionId,
-      action: `mengubah progress "${task.title}" menjadi ${progress}%`,
-      time: new Date().toISOString().slice(0, 16).replace("T", " "),
-      severity: "info",
-    });
-
-    setSaving(false);
-    setNote("");
-    onSaved();
-    setMessage("Progress berhasil disimpan.");
-  }
-
-  return (
-    <form onSubmit={submit}>
-      <h2 className="font-semibold text-slate-900">Update Progress</h2>
-      <p className="mt-1 text-sm leading-6 text-slate-500">Perbarui progres pengerjaan. Nilai 100% diberikan otomatis setelah tugas disetujui reviewer.</p>
-      <div className="mt-4 space-y-4">
-        {message && <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-700">{message}</div>}
-        {reviewLocked && <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">Progress dikunci karena tugas sedang direview.</div>}
-        <div>
-          <div className="mb-2 flex items-center justify-between text-sm">
-            <span className="font-medium text-slate-700">Progress</span>
-            <span className="font-bold text-slate-900">{progress}%</span>
-          </div>
-          <input disabled={!canUpdate} className="w-full accent-emerald-600 disabled:cursor-not-allowed disabled:opacity-60" type="range" min="0" max="95" step="5" value={progress} onChange={(event) => setProgress(Number(event.target.value))} />
-        </div>
-        <label className="form-field">
-          <span className="form-label">Catatan Progress</span>
-          <textarea disabled={!canUpdate} className="form-control" placeholder="Catatan update progress" value={note} onChange={(event) => setNote(event.target.value)} />
-        </label>
-        <button disabled={saving || !canUpdate} className="w-full rounded-lg bg-navy-800 px-4 py-2 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70">
-          {saving ? "Menyimpan..." : "Simpan Progress"}
-        </button>
-      </div>
-    </form>
-  );
 }

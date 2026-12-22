@@ -7,6 +7,7 @@ import { contains } from "../../utils/helpers";
 import { Page, Search } from "../../components/PageShell";
 import { useAppData } from "../../data/AppDataProvider";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
+import { logActivity } from "../../utils/activity";
 
 export default function Documents() {
   const user = getCurrentUser();
@@ -38,12 +39,6 @@ export default function Documents() {
   async function deleteDocument() {
     if (!deleting || !canDelete) return;
     setMessage("");
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) {
-      setMessage("Session login belum aktif. Silakan login ulang.");
-      return;
-    }
-
     setDeletingNow(true);
     const { error: deleteError } = await supabase.from("documents").delete().eq("id", deleting.id);
     if (deleteError) {
@@ -58,11 +53,10 @@ export default function Documents() {
       storageError = result.error;
     }
 
-    await supabase.from("activity_logs").insert({
+    logActivity({
       actor: user?.name || "User",
-      division_id: deleting.divisionId,
+      divisionId: deleting.divisionId,
       action: `menghapus dokumen "${deleting.name}"`,
-      time: new Date().toISOString().slice(0, 16).replace("T", " "),
       severity: "warning",
     });
 
@@ -70,7 +64,7 @@ export default function Documents() {
     setDeleting(null);
     setSelected(null);
     setMessage(storageError ? `Data dokumen dihapus, tetapi file Storage gagal dibersihkan: ${storageError.message}` : "Dokumen dan file berhasil dihapus.");
-    reload();
+    reload(["documents"]);
   }
 
   return (
@@ -92,7 +86,7 @@ export default function Documents() {
         ]}
       />
       <Modal open={canUpload && open} title="Upload Dokumen" onClose={() => setOpen(false)}>
-        <DocumentForm divisions={divisions} user={user} onSaved={() => { setOpen(false); reload(); }} />
+        <DocumentForm divisions={divisions} user={user} onSaved={() => { setOpen(false); reload(["documents"]); }} />
       </Modal>
       <Modal open={Boolean(selected)} title="Detail Dokumen" onClose={() => setSelected(null)}>
         {selected && <div className="space-y-2 text-sm text-slate-700"><p><b>Nama:</b> {selected.name}</p><p><b>Kategori:</b> {selected.category}</p><p><b>Divisi:</b> {divisionName(selected.divisionId)}</p><p><b>Tipe:</b> {selected.type}</p>{(selected.filePath || selected.fileUrl) && <p><b>File:</b> <button className="font-semibold text-navy-700 hover:underline" onClick={() => openDocument(selected)}>{selected.fileName || "Buka dokumen"}</button></p>}</div>}
@@ -157,12 +151,6 @@ function DocumentForm({ divisions, user, onSaved }) {
       return;
     }
 
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) {
-      setMessage("Session login belum aktif. Silakan logout lalu login ulang.");
-      return;
-    }
-
     setSaving(true);
     const extension = file.name.includes(".") ? file.name.split(".").pop().toUpperCase() : "FILE";
     const path = `${form.divisionId}/${Date.now()}-${file.name}`;
@@ -192,11 +180,10 @@ function DocumentForm({ divisions, user, onSaved }) {
       return;
     }
 
-    await supabase.from("activity_logs").insert({
+    logActivity({
       actor: user?.name || "User",
-      division_id: form.divisionId,
+      divisionId: form.divisionId,
       action: `mengunggah dokumen "${form.name}"`,
-      time: new Date().toISOString().slice(0, 16).replace("T", " "),
       severity: "info",
     });
 

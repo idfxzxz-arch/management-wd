@@ -20,7 +20,6 @@ import {
 import { Link } from "react-router-dom";
 import Badge from "../../components/Badge";
 import DeadlineAlertBanner from "../../components/DeadlineAlertBanner";
-import ProgressBar from "../../components/ProgressBar";
 import StatCard from "../../components/StatCard";
 import { useAppData } from "../../data/AppDataProvider";
 import { getCurrentUser } from "../../utils/auth";
@@ -187,21 +186,20 @@ export default function HeadDashboard() {
 
           {/* Quick Metrics Cards */}
           <div className="grid gap-3 sm:grid-cols-2 lg:min-w-[380px]">
-            {/* Metric 1: Progress */}
+            {/* Metric 1: Completion Summary */}
             <div className="rounded-2xl border border-[#e3ebff] bg-white p-4 shadow-xs transition hover:border-blue-200 dark:border-slate-700/60 dark:bg-[#111827]/75 dark:hover:border-blue-500/40">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Progress Divisi</p>
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Capaian Divisi</p>
                 <span className="rounded-full bg-[#eff4ff] px-2 py-0.5 text-[10px] font-medium text-[var(--accent)] dark:bg-blue-500/15 dark:text-blue-300">
-                  {completedTasks}/{divisionTasks.length} Tugas
+                  {activeTasks} Aktif
                 </span>
               </div>
-              <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">{averageProgress}%</p>
-              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                <div
-                  className="h-full rounded-full bg-[var(--accent)] transition-all duration-700"
-                  style={{ width: `${averageProgress}%` }}
-                />
-              </div>
+              <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+                {completedTasks}/{divisionTasks.length}
+              </p>
+              <p className="mt-2 text-[11px] text-slate-400">
+                {completedTasks} selesai • {lateTasks} terlambat
+              </p>
             </div>
 
             {/* Metric 2: Review Queue */}
@@ -258,7 +256,7 @@ export default function HeadDashboard() {
           value={completedTasks}
           icon={CheckCircle2}
           tone="green"
-          subtitle={`${averageProgress}% rata-rata selesai`}
+          subtitle={`Dari ${divisionTasks.length} total tugas`}
         />
       </div>
 
@@ -382,11 +380,6 @@ export default function HeadDashboard() {
                             Detail <ArrowRight size={14} />
                           </div>
                         </div>
-                      </div>
-
-                      {/* Progress bar inside card */}
-                      <div className="mt-4 pt-3 border-t border-slate-100">
-                        <ProgressBar value={task.progress} size="sm" />
                       </div>
                     </div>
                   </Link>

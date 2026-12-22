@@ -6,7 +6,7 @@ import { isSupabaseConfigured, supabase } from "../lib/supabase";
 export default function ProtectedRoute({ roles, allowPasswordChange = false }) {
   const location = useLocation();
   const [user, setUser] = useState(() => getCurrentUser());
-  const [checking, setChecking] = useState(Boolean(user && isSupabaseConfigured));
+  const [checking, setChecking] = useState(false);
 
   useEffect(() => {
     const storedUser = getCurrentUser();

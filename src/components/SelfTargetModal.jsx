@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
+import { logActivity } from "../utils/activity";
 import { isTargetOwner, monthKeyFromDate, toLocalDateKey } from "../utils/targetAccess";
 
 export default function SelfTargetModal({
@@ -53,12 +54,6 @@ export default function SelfTargetModal({
       return;
     }
 
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) {
-      setMessage("Session login belum aktif. Silakan logout lalu login ulang.");
-      return;
-    }
-
     const targetEmployee =
       selectableEmployees.find((emp) => String(emp.id) === String(form.assigneeId)) ||
       employees.find((emp) => String(emp.id) === String(user?.employeeId));
@@ -108,11 +103,10 @@ export default function SelfTargetModal({
         return;
       }
 
-      await supabase.from("activity_logs").insert({
+      logActivity({
         actor: actorName,
-        division_id: task.divisionId || user?.divisionId || "all",
+        divisionId: task.divisionId || user?.divisionId || "all",
         action: `memperbarui target & notulen "${isApprovedLocked ? task.title : form.title.trim()}"`,
-        time: new Date().toISOString().slice(0, 16).replace("T", " "),
         severity: "info",
       });
 
@@ -159,11 +153,10 @@ export default function SelfTargetModal({
       return;
     }
 
-    await supabase.from("activity_logs").insert({
+    logActivity({
       actor: actorName,
-      division_id: assignedDivision,
+      divisionId: assignedDivision,
       action: `menambahkan target mandiri "${form.title.trim()}" (${computedMonth})`,
-      time: new Date().toISOString().slice(0, 16).replace("T", " "),
       severity: "info",
     });
 

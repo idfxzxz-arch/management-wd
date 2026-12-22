@@ -25,6 +25,7 @@ import StatCard from "../../components/StatCard";
 import { useAppData } from "../../data/AppDataProvider";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 import { getCurrentUser } from "../../utils/auth";
+import { logActivity } from "../../utils/activity";
 import {
   TARGET_STATUS_OPTIONS,
   TARGET_WORKSPACE_SETTING_KEY,
@@ -34,6 +35,7 @@ import {
   getAllowedTargetEmails,
   getCalendarDays,
   getDeadlineMeta,
+  getPicColorStyle,
   hasTargetWorkspaceAccess,
   isTargetOwner,
   monthKeyFromDate,
@@ -66,7 +68,7 @@ const chipDotClasses = {
 
 export default function TargetCalendar() {
   const user = getCurrentUser();
-  const { tasks, employees, settings, divisionName, employeeName, loading, error, reload } = useAppData();
+  const { tasks, employees, settings, divisionName, employeeName, loading, error, reload, patchData } = useAppData();
 
   const hasAccess = hasTargetWorkspaceAccess(user, settings);
   const isOwner = isTargetOwner(user);
@@ -103,6 +105,13 @@ export default function TargetCalendar() {
       ),
     [employees, allowedEmails]
   );
+
+  const employeeById = useMemo(
+    () => new Map(employees.map((emp) => [String(emp.id), emp])),
+    [employees]
+  );
+
+  const picColorForTask = (task) => getPicColorStyle(employeeById.get(String(task.assigneeId)));
 
   const monthTasks = useMemo(() => {
     return tasks
@@ -154,6 +163,9 @@ export default function TargetCalendar() {
 
   function canDeleteTask(task) {
     if (isOwner) return true;
+    if (user?.role === "Kepala Divisi" && (user.divisionId === "all" || task.divisionId === user.divisionId)) {
+      return true;
+    }
     return (
       String(task.assigneeId) === String(user?.employeeId) &&
       task.isSelfAssigned &&
@@ -162,10 +174,29 @@ export default function TargetCalendar() {
   }
 
   async function approveTarget(task) {
-    if (!isOwner || !isSupabaseConfigured) return;
-    setBusy(true);
+    if (!isOwner || !isSupabaseConfigured || busy) return;
     setNotice("");
     const now = new Date().toISOString();
+    const nextHistory = [...(task.history || []), `${user?.name || "Owner"} menyetujui (ACC) target kerja`];
+
+    // Optimistic update for instant UI response
+    patchData((prev) => ({
+      ...prev,
+      tasks: prev.tasks.map((item) =>
+        item.id === task.id
+          ? {
+              ...item,
+              targetStatus: "Disetujui",
+              ownerEvalNote: "",
+              targetReviewedAt: now,
+              targetReviewedBy: user?.name || "Owner",
+              history: nextHistory,
+            }
+          : item
+      ),
+    }));
+    setNotice(`Target "${task.title}" berhasil di-ACC.`);
+
     const { error: updateError } = await supabase
       .from("tasks")
       .update({
@@ -173,37 +204,49 @@ export default function TargetCalendar() {
         owner_eval_note: "",
         target_reviewed_at: now,
         target_reviewed_by: user?.name || "Owner",
-        history: [...(task.history || []), `${user?.name || "Owner"} menyetujui (ACC) target kerja`],
+        history: nextHistory,
       })
       .eq("id", task.id);
 
     if (updateError) {
       setNotice(updateError.message);
-      setBusy(false);
+      reload(["tasks"]);
       return;
     }
 
-    await supabase.from("activity_logs").insert({
+    logActivity({
       actor: user?.name || "Owner",
-      division_id: task.divisionId || "all",
+      divisionId: task.divisionId || "all",
       action: `ACC target "${task.title}" milik ${employeeName(task.assigneeId)}`,
-      time: new Date().toISOString().slice(0, 16).replace("T", " "),
       severity: "success",
     });
-
-    setBusy(false);
-    setNotice(`Target "${task.title}" berhasil di-ACC.`);
-    reload();
+    reload(["tasks"]);
   }
 
   async function approveAllWaiting() {
-    if (!isOwner || !isSupabaseConfigured) return;
+    if (!isOwner || !isSupabaseConfigured || busy) return;
     const pending = monthTasks.filter((t) => t.targetStatus === "Menunggu ACC Owner");
     if (!pending.length) return;
-    setBusy(true);
     setNotice("");
     const now = new Date().toISOString();
     const ids = pending.map((t) => t.id);
+    const idSet = new Set(ids);
+
+    patchData((prev) => ({
+      ...prev,
+      tasks: prev.tasks.map((item) =>
+        idSet.has(item.id)
+          ? {
+              ...item,
+              targetStatus: "Disetujui",
+              ownerEvalNote: "",
+              targetReviewedAt: now,
+              targetReviewedBy: user?.name || "Owner",
+            }
+          : item
+      ),
+    }));
+    setNotice(`${pending.length} target berhasil di-ACC.`);
 
     const { error: bulkError } = await supabase
       .from("tasks")
@@ -217,21 +260,17 @@ export default function TargetCalendar() {
 
     if (bulkError) {
       setNotice(bulkError.message);
-      setBusy(false);
+      reload(["tasks"]);
       return;
     }
 
-    await supabase.from("activity_logs").insert({
+    logActivity({
       actor: user?.name || "Owner",
-      division_id: "all",
+      divisionId: "all",
       action: `ACC massal ${pending.length} target bulan ${formatMonthLabel(selectedMonth)}`,
-      time: new Date().toISOString().slice(0, 16).replace("T", " "),
       severity: "success",
     });
-
-    setBusy(false);
-    setNotice(`${pending.length} target berhasil di-ACC.`);
-    reload();
+    reload(["tasks"]);
   }
 
   async function submitEvaluation(event) {
@@ -240,58 +279,85 @@ export default function TargetCalendar() {
       setNotice("Isi catatan evaluasi / peringatan untuk tim.");
       return;
     }
-    setBusy(true);
-    setNotice("");
+    const targetTask = evaluatingTask;
+    const trimmedNote = evalNote.trim();
     const now = new Date().toISOString();
+    const nextHistory = [
+      ...(targetTask.history || []),
+      `${user?.name || "Owner"} memberi evaluasi/peringatan target: ${trimmedNote}`,
+    ];
+
+    patchData((prev) => ({
+      ...prev,
+      tasks: prev.tasks.map((item) =>
+        item.id === targetTask.id
+          ? {
+              ...item,
+              targetStatus: "Perlu Evaluasi",
+              ownerEvalNote: trimmedNote,
+              targetReviewedAt: now,
+              targetReviewedBy: user?.name || "Owner",
+              history: nextHistory,
+            }
+          : item
+      ),
+    }));
+    setEvaluatingTask(null);
+    setEvalNote("");
+    setNotice("Catatan evaluasi / peringatan berhasil dikirim.");
+
     const { error: evalError } = await supabase
       .from("tasks")
       .update({
         target_status: "Perlu Evaluasi",
-        owner_eval_note: evalNote.trim(),
+        owner_eval_note: trimmedNote,
         target_reviewed_at: now,
         target_reviewed_by: user?.name || "Owner",
-        history: [
-          ...(evaluatingTask.history || []),
-          `${user?.name || "Owner"} memberi evaluasi/peringatan target: ${evalNote.trim()}`,
-        ],
+        history: nextHistory,
       })
-      .eq("id", evaluatingTask.id);
+      .eq("id", targetTask.id);
 
     if (evalError) {
       setNotice(evalError.message);
-      setBusy(false);
+      reload(["tasks"]);
       return;
     }
 
-    await supabase.from("activity_logs").insert({
+    logActivity({
       actor: user?.name || "Owner",
-      division_id: evaluatingTask.divisionId || "all",
-      action: `memberi evaluasi target "${evaluatingTask.title}" - ${evalNote.trim()}`,
-      time: new Date().toISOString().slice(0, 16).replace("T", " "),
+      divisionId: targetTask.divisionId || "all",
+      action: `memberi evaluasi target "${targetTask.title}" - ${trimmedNote}`,
       severity: "warning",
     });
-
-    setBusy(false);
-    setEvaluatingTask(null);
-    setEvalNote("");
-    setNotice("Catatan evaluasi / peringatan berhasil dikirim.");
-    reload();
+    reload(["tasks"]);
   }
 
   async function deleteTarget() {
-    if (!deletingTask || !canDeleteTask(deletingTask)) return;
-    setBusy(true);
+    if (!deletingTask || !canDeleteTask(deletingTask) || busy) return;
+    const targetTask = deletingTask;
     setNotice("");
-    const { error: delError } = await supabase.from("tasks").delete().eq("id", deletingTask.id);
+
+    // Optimistic remove for instant UI feedback
+    patchData((prev) => ({
+      ...prev,
+      tasks: prev.tasks.filter((item) => item.id !== targetTask.id),
+    }));
+    setDeletingTask(null);
+    setNotice("Agenda target berhasil dihapus.");
+
+    const { error: delError } = await supabase.from("tasks").delete().eq("id", targetTask.id);
     if (delError) {
       setNotice(delError.message);
-      setBusy(false);
+      reload(["tasks"]);
       return;
     }
-    setBusy(false);
-    setDeletingTask(null);
-    setNotice("Target berhasil dihapus.");
-    reload();
+
+    logActivity({
+      actor: user?.name || "User",
+      divisionId: targetTask.divisionId || "all",
+      action: `menghapus agenda/target "${targetTask.title}"`,
+      severity: "warning",
+    });
   }
 
   const dayModalTasks = selectedDate ? tasksByDate.get(selectedDate) || [] : [];
@@ -473,9 +539,29 @@ export default function TargetCalendar() {
       {viewMode === "calendar" ? (
         <section className="surface-panel overflow-hidden p-3 sm:p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-500">
-            <span>Klik tanggal untuk melihat detail atau menambah target.</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 font-medium text-slate-500">Warna PIC:</span>
+              {allowedEmployees.map((emp) => {
+                const style = getPicColorStyle(emp);
+                const active = String(picFilter) === String(emp.id);
+                return (
+                  <button
+                    key={emp.id}
+                    type="button"
+                    onClick={() => setPicFilter(active ? "all" : String(emp.id))}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                      style.pill
+                    } ${active ? "ring-2 ring-slate-900/20 dark:ring-white/30" : "opacity-90 hover:opacity-100"}`}
+                    title={active ? "Klik untuk tampilkan semua PIC" : `Filter agenda ${emp.name}`}
+                  >
+                    <span className={`h-2 w-2 rounded-full ${style.dot}`} />
+                    <span>{emp.name.split(" ")[0]}</span>
+                  </button>
+                );
+              })}
+            </div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-200">
-              Siklus tgl 30 → target tgl 1–30 bulan depan
+              Siklus pengisian tgl 30 untuk target tgl 1–30 bulan depan
             </span>
           </div>
 
@@ -540,11 +626,12 @@ export default function TargetCalendar() {
                   <div className="mt-1 flex min-h-[12px] flex-wrap items-center justify-center gap-0.5 md:hidden">
                     {dayTasks.slice(0, 3).map((task) => {
                       const meta = getDeadlineMeta(task);
+                      const picStyle = picColorForTask(task);
                       const dotClass = isNaylaUser
                         ? meta.severity === "overdue"
                           ? chipDotClasses.pinkUrgent
                           : chipDotClasses.pink
-                        : chipDotClasses[meta.tone] || chipDotClasses.slate;
+                        : picStyle.dot;
                       return <span key={task.id} className={`h-1.5 w-1.5 rounded-full ${dotClass}`} />;
                     })}
                     {dayTasks.length > 3 && (
@@ -558,25 +645,32 @@ export default function TargetCalendar() {
                   <div className="mt-1.5 hidden space-y-1 overflow-hidden md:block">
                     {dayTasks.slice(0, 3).map((task) => {
                       const meta = getDeadlineMeta(task);
-                      const tone = isNaylaUser
+                      const picStyle = picColorForTask(task);
+                      const chipClass = isNaylaUser
                         ? meta.severity === "overdue"
                           ? chipToneClasses.pinkUrgent
                           : chipToneClasses.pink
-                        : chipToneClasses[meta.tone] || chipToneClasses.slate;
+                        : picStyle.chip;
+                      const dotClass = isNaylaUser
+                        ? meta.severity === "overdue"
+                          ? chipDotClasses.pinkUrgent
+                          : chipDotClasses.pink
+                        : picStyle.dot;
                       return (
                         <div
                           key={task.id}
-                          className={`truncate rounded-md border px-1.5 py-1 text-[11px] font-medium ${tone}`}
-                          title={`${task.title} — ${employeeName(task.assigneeId)} (${task.targetStatus})`}
+                          className={`flex items-center gap-1 truncate rounded-md border px-1.5 py-1 text-[11px] font-medium ${chipClass}`}
+                          title={`${task.title} — ${employeeName(task.assigneeId)} (${task.targetStatus} • ${meta.label})`}
                         >
-                          <span className="mr-1 font-bold">
+                          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotClass}`} />
+                          <span className="shrink-0 font-bold">
                             {task.targetStatus === "Disetujui"
                               ? "✓"
                               : task.targetStatus === "Perlu Evaluasi"
                                 ? "!"
                                 : "⏳"}
                           </span>
-                          {task.title}
+                          <span className="truncate">{task.title}</span>
                         </div>
                       );
                     })}
@@ -599,24 +693,15 @@ export default function TargetCalendar() {
                 Target Nayla
               </span>
             ) : (
-              <>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  Selesai
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-amber-500" />
-                  Hari Ini / H-1
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-rose-500" />
-                  Terlambat
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-slate-400" />
-                  Terjadwal
-                </span>
-              </>
+              allowedEmployees.map((emp) => {
+                const style = getPicColorStyle(emp);
+                return (
+                  <span key={emp.id} className="inline-flex items-center gap-1.5">
+                    <span className={`h-2 w-2 rounded-full ${style.dot}`} />
+                    {emp.name.split(" ")[0]}
+                  </span>
+                );
+              })
             )}
           </div>
         </section>
@@ -629,6 +714,7 @@ export default function TargetCalendar() {
           ) : (
             monthTasks.map((task) => {
               const meta = getDeadlineMeta(task);
+              const picStyle = picColorForTask(task);
               return (
                 <article
                   key={task.id}
@@ -636,6 +722,10 @@ export default function TargetCalendar() {
                 >
                   <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
+                      <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${picStyle.pill}`}>
+                        <span className={`h-2 w-2 rounded-full ${picStyle.dot}`} />
+                        {employeeName(task.assigneeId)}
+                      </span>
                       <Badge>{task.targetStatus || "Disetujui"}</Badge>
                       <Badge>{task.status}</Badge>
                       <span
@@ -762,10 +852,17 @@ export default function TargetCalendar() {
           <div className="space-y-2.5">
             {dayModalTasks.map((task) => {
               const meta = getDeadlineMeta(task);
+              const picStyle = picColorForTask(task);
               return (
                 <div key={task.id} className="rounded-xl border border-slate-200 bg-white p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-slate-900">{task.title}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${picStyle.pill}`}>
+                        <span className={`h-2 w-2 rounded-full ${picStyle.dot}`} />
+                        {employeeName(task.assigneeId)}
+                      </span>
+                      <p className="text-sm font-semibold text-slate-900">{task.title}</p>
+                    </div>
                     <div className="flex items-center gap-1.5">
                       <Badge>{task.targetStatus || "Disetujui"}</Badge>
                       <Badge>{meta.shortLabel}</Badge>
@@ -819,6 +916,19 @@ export default function TargetCalendar() {
                         Edit / Notulen
                       </button>
                     )}
+                    {canDeleteTask(task) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedDate(null);
+                          setDeletingTask(task);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                      >
+                        <Trash2 size={13} />
+                        Hapus
+                      </button>
+                    )}
                     <Link
                       to={`/jobdesk/${task.id}`}
                       className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700"
@@ -851,7 +961,7 @@ export default function TargetCalendar() {
             onSaved={(msg) => {
               setCreatingDate(null);
               setNotice(msg);
-              reload();
+              reload(["tasks"]);
             }}
           />
         )}
@@ -874,7 +984,7 @@ export default function TargetCalendar() {
             onSaved={(msg) => {
               setEditingTask(null);
               setNotice(msg);
-              reload();
+              reload(["tasks"]);
             }}
           />
         )}
@@ -970,7 +1080,7 @@ export default function TargetCalendar() {
           onSaved={(msg) => {
             setAllowlistOpen(false);
             setNotice(msg);
-            reload();
+            reload(["settings"]);
           }}
         />
       </Modal>
@@ -1013,11 +1123,10 @@ function AllowlistForm({ initialEmails, user, onSaved, onCancel }) {
       return;
     }
 
-    await supabase.from("activity_logs").insert({
+    logActivity({
       actor: user?.name || "Admin",
-      division_id: "all",
+      divisionId: "all",
       action: `memperbarui daftar akses target bulanan (${cleaned.length} akun)`,
-      time: new Date().toISOString().slice(0, 16).replace("T", " "),
       severity: "info",
     });
 

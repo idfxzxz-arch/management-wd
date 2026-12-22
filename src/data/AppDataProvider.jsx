@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { displayPersonName } from "../utils/company";
 import { getCurrentUser, logout } from "../utils/auth";
@@ -41,7 +41,8 @@ const AppDataContext = createContext({
   ...emptyData,
   loading: false,
   error: "",
-  reload: () => {},
+  reload: () => Promise.resolve(),
+  patchData: () => {},
   divisionName: () => "-",
   employeeName: () => "-",
   scopedByDivision: (items) => items,
@@ -51,8 +52,14 @@ export function AppDataProvider({ children }) {
   const [data, setData] = useState(emptyData);
   const [loading, setLoading] = useState(isSupabaseConfigured);
   const [error, setError] = useState("");
+  const hasLoadedRef = useRef(false);
+  const loadingAllRef = useRef(false);
 
-  async function loadData() {
+  const patchData = useCallback((updater) => {
+    setData((prev) => (typeof updater === "function" ? updater(prev) : { ...prev, ...updater }));
+  }, []);
+
+  const loadData = useCallback(async (onlyKeys = null) => {
     if (!isSupabaseConfigured) {
       setData(emptyData);
       setLoading(false);
@@ -60,52 +67,87 @@ export function AppDataProvider({ children }) {
       return;
     }
 
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) {
-      setData(emptyData);
-      setLoading(false);
-      setError("");
-      return;
-    }
+    const keysFilter = Array.isArray(onlyKeys) && onlyKeys.length ? new Set(onlyKeys) : null;
+    if (!keysFilter && loadingAllRef.current) return;
+    if (!keysFilter) loadingAllRef.current = true;
 
-    setLoading(true);
-    setError("");
-    const nextData = { ...emptyData };
-
-    for (const [key, table, mapper] of tableMap) {
-      const { data: rows, error: tableError } = await supabase.from(table).select("*");
-      if (tableError) {
-        setError(tableError.message);
-        nextData[key] = [];
-      } else {
-        nextData[key] = (rows || []).map(mapper);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData.session) {
+        hasLoadedRef.current = false;
+        setData(emptyData);
+        setLoading(false);
+        setError("");
+        return;
       }
-    }
 
-    const currentUser = getCurrentUser();
-    const currentProfile = nextData.users.find((item) => item.email?.toLowerCase() === currentUser?.email?.toLowerCase());
-    if (currentProfile && currentProfile.status !== "Aktif") {
-      logout();
-      setData(emptyData);
+      if (!hasLoadedRef.current && !keysFilter) {
+        setLoading(true);
+      }
+      setError("");
+
+      const targetTables = keysFilter
+        ? tableMap.filter(([key]) => keysFilter.has(key))
+        : tableMap;
+
+      const results = await Promise.all(
+        targetTables.map(async ([key, table, mapper]) => {
+          const { data: rows, error: tableError } = await supabase.from(table).select("*");
+          return { key, rows, tableError, mapper };
+        })
+      );
+
+      let firstError = "";
+      const updates = {};
+      for (const { key, rows, tableError, mapper } of results) {
+        if (tableError) {
+          if (!firstError) firstError = tableError.message;
+        } else {
+          updates[key] = (rows || []).map(mapper);
+        }
+      }
+      if (firstError) setError(firstError);
+
+      if (!keysFilter || keysFilter.has("users")) {
+        const usersList = updates.users || [];
+        const currentUser = getCurrentUser();
+        const currentProfile = usersList.find(
+          (item) => item.email?.toLowerCase() === currentUser?.email?.toLowerCase()
+        );
+        if (currentProfile && currentProfile.status !== "Aktif") {
+          logout();
+          hasLoadedRef.current = false;
+          setData(emptyData);
+          setLoading(false);
+          setError("Akun Anda telah dinonaktifkan.");
+          return;
+        }
+      }
+
+      hasLoadedRef.current = true;
+      setData((prev) => ({ ...(keysFilter ? prev : emptyData), ...updates }));
       setLoading(false);
-      setError("Akun Anda telah dinonaktifkan.");
-      return;
+    } finally {
+      if (!keysFilter) loadingAllRef.current = false;
     }
-
-    setData(nextData);
-    setLoading(false);
-  }
+  }, []);
 
   useEffect(() => {
     loadData();
     if (!isSupabaseConfigured) return undefined;
 
-    const { data: subscription } = supabase.auth.onAuthStateChange(() => {
-      loadData();
+    const { data: subscription } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") {
+        hasLoadedRef.current = false;
+        setData(emptyData);
+        setLoading(false);
+      } else if (event === "SIGNED_IN") {
+        loadData();
+      }
     });
 
     return () => subscription.subscription.unsubscribe();
-  }, []);
+  }, [loadData]);
 
   const value = useMemo(() => {
     function divisionName(id, role = "") {
@@ -131,8 +173,8 @@ export function AppDataProvider({ children }) {
       );
     }
 
-    return { ...data, loading, error, reload: loadData, divisionName, employeeName, scopedByDivision };
-  }, [data, loading, error]);
+    return { ...data, loading, error, reload: loadData, patchData, divisionName, employeeName, scopedByDivision };
+  }, [data, loading, error, loadData, patchData]);
 
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>;
 }

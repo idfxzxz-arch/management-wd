@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Page } from "../../components/PageShell";
 import { useAppData } from "../../data/AppDataProvider";
 import { getCurrentUser } from "../../utils/auth";
+import { logActivity } from "../../utils/activity";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 import { APP_THEMES, validTheme } from "../../utils/themes";
 import { useColorMode } from "../../utils/colorMode";
@@ -28,12 +29,6 @@ export default function Settings() {
       return;
     }
 
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) {
-      setMessage("Session login belum aktif. Silakan logout lalu login ulang.");
-      return;
-    }
-
     setSavingKey(key);
     const { error: upsertError } = await supabase
       .from("app_settings")
@@ -46,17 +41,16 @@ export default function Settings() {
       return;
     }
 
-    await supabase.from("activity_logs").insert({
+    logActivity({
       actor: user?.name || "User",
-      division_id: "all",
+      divisionId: "all",
       action: `mengubah setting "${key}"`,
-      time: new Date().toISOString().slice(0, 16).replace("T", " "),
       severity: "info",
     });
 
     setSavingKey("");
     setMessage("Settings berhasil disimpan.");
-    reload();
+    reload(["settings"]);
   }
 
   return (

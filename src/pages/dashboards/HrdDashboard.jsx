@@ -99,16 +99,12 @@ export default function HrdDashboard() {
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-center">
                 <p className="text-xs text-slate-500">Karyawan Aktif</p>
-                <p className="mt-1 text-2xl font-semibold text-slate-900">{activeRate}%</p>
+                <p className="mt-1 text-2xl font-semibold text-slate-900">{activeEmployees.length}/{employees.length}</p>
               </div>
               <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-center">
-                <p className="text-xs text-slate-500">Komposisi Magang</p>
-                <p className="mt-1 text-2xl font-semibold text-slate-900">{internRate}%</p>
+                <p className="text-xs text-slate-500">Peserta Magang</p>
+                <p className="mt-1 text-2xl font-semibold text-slate-900">{interns.length}/{employees.length}</p>
               </div>
-            </div>
-            <div className="space-y-2">
-              <Progress label="Tingkat Keaktifan" value={activeRate} />
-              <Progress label="Rasio Magang" value={internRate} />
             </div>
           </div>
         </div>
@@ -192,22 +188,6 @@ export default function HrdDashboard() {
         <QuickLink icon={FileText} label="Dokumen HR" detail="Arsip SOP & dokumen legal perusahaan" to="/documents" />
         <QuickLink icon={Bell} label="Pusat Pengumuman" detail="Publikasi info resmi ke seluruh tim" to="/announcements" />
       </section>
-    </div>
-  );
-}
-
-function Progress({ label, value }) {
-  const width = `${Math.min(Math.max(value, 0), 100)}%`;
-
-  return (
-    <div>
-      <div className="mb-1 flex items-center justify-between gap-3 text-xs text-slate-600">
-        <span className="font-medium">{label}</span>
-        <span className="font-semibold text-slate-900">{value}%</span>
-      </div>
-      <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-        <div className="h-full rounded-full bg-[var(--accent)]" style={{ width }} />
-      </div>
     </div>
   );
 }

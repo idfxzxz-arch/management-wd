@@ -16,7 +16,6 @@ import {
 import { Link } from "react-router-dom";
 import Badge from "../../components/Badge";
 import DeadlineAlertBanner from "../../components/DeadlineAlertBanner";
-import ProgressBar from "../../components/ProgressBar";
 import StatCard from "../../components/StatCard";
 import { useAppData } from "../../data/AppDataProvider";
 import { getCurrentUser } from "../../utils/auth";
@@ -157,18 +156,17 @@ export default function StaffDashboard() {
 
           <div className="rounded-2xl border border-[#e3ebff] bg-white p-5 shadow-xs dark:border-slate-700/60 dark:bg-[#111827]/75 lg:min-w-[320px]">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Progress Rata-rata Saya</p>
+              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Ringkasan Target Saya</p>
               <span className="rounded-full bg-[#eff4ff] px-2 py-0.5 text-[10px] font-medium text-[var(--accent)] dark:bg-blue-500/15 dark:text-blue-300">
-                {completedTasks}/{personalTasks.length} Selesai
+                {activeTasks.length} Aktif
               </span>
             </div>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">{averageProgress}%</p>
-            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-              <div
-                className="h-full rounded-full bg-[var(--accent)] transition-all duration-700"
-                style={{ width: `${averageProgress}%` }}
-              />
-            </div>
+            <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+              {completedTasks}/{personalTasks.length} Selesai
+            </p>
+            <p className="mt-2 text-[11px] text-slate-400">
+              {waitingReview} menunggu ACC • {lateTasks} terlambat
+            </p>
           </div>
         </div>
       </section>
@@ -239,10 +237,6 @@ export default function StaffDashboard() {
                             Buka <ArrowRight size={14} />
                           </div>
                         </div>
-                      </div>
-
-                      <div className="mt-4 pt-3 border-t border-slate-100">
-                        <ProgressBar value={task.progress} size="sm" />
                       </div>
                     </div>
                   </Link>

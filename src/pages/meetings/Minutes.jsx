@@ -8,6 +8,7 @@ import { contains } from "../../utils/helpers";
 import { Page, Search } from "../../components/PageShell";
 import { useAppData } from "../../data/AppDataProvider";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
+import { logActivity } from "../../utils/activity";
 
 export default function Minutes() {
   const user = getCurrentUser();
@@ -29,12 +30,6 @@ export default function Minutes() {
       setMessage("Koneksi data belum dikonfigurasi.");
       return;
     }
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) {
-      setMessage("Session login belum aktif. Silakan logout lalu login ulang.");
-      return;
-    }
-
     setDeletingNow(true);
     const { error: deleteError } = await supabase.from("minutes").delete().eq("id", deleting.id);
     if (deleteError) {
@@ -43,17 +38,16 @@ export default function Minutes() {
       return;
     }
 
-    await supabase.from("activity_logs").insert({
+    logActivity({
       actor: user?.name || "User",
-      division_id: deleting.divisionId,
+      divisionId: deleting.divisionId,
       action: `menghapus notulen rapat "${deleting.title}"`,
-      time: new Date().toISOString().slice(0, 16).replace("T", " "),
       severity: "warning",
     });
     setDeletingNow(false);
     setDeleting(null);
     setMessage("Notulen berhasil dihapus.");
-    reload();
+    reload(["minutes"]);
   }
 
   return (
@@ -113,7 +107,7 @@ export default function Minutes() {
         ]}
       />
       <Modal open={open} title="Tambah Notulen Rapat" onClose={() => setOpen(false)}>
-        <MinuteForm divisions={divisions} user={user} onSaved={() => { setOpen(false); reload(); }} />
+        <MinuteForm divisions={divisions} user={user} onSaved={() => { setOpen(false); reload(["minutes"]); }} />
       </Modal>
       <Modal open={Boolean(selected)} title="Detail Notulen Rapat" onClose={() => setSelected(null)} size="lg">
         {selected && (
@@ -137,7 +131,7 @@ export default function Minutes() {
         )}
       </Modal>
       <Modal open={Boolean(editing)} title="Edit Notulen Rapat" onClose={() => setEditing(null)}>
-        {editing && <MinuteForm minute={editing} divisions={divisions} user={user} onSaved={() => { setEditing(null); setMessage("Notulen berhasil diperbarui."); reload(); }} />}
+        {editing && <MinuteForm minute={editing} divisions={divisions} user={user} onSaved={() => { setEditing(null); setMessage("Notulen berhasil diperbarui."); reload(["minutes"]); }} />}
       </Modal>
       <Modal open={Boolean(deleting)} title="Hapus Notulen" onClose={() => !deletingNow && setDeleting(null)}>
         {deleting && (
@@ -210,12 +204,6 @@ function MinuteForm({ minute = null, divisions, user, onSaved }) {
       return;
     }
 
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) {
-      setMessage("Session login belum aktif. Silakan logout lalu login ulang.");
-      return;
-    }
-
     setSaving(true);
     const participants = form.participants.split(",").map((item) => item.trim()).filter(Boolean);
     const payload = {
@@ -242,11 +230,10 @@ function MinuteForm({ minute = null, divisions, user, onSaved }) {
       return;
     }
 
-    await supabase.from("activity_logs").insert({
+    logActivity({
       actor: user?.name || "User",
-      division_id: form.divisionId,
+      divisionId: form.divisionId,
       action: `${minute ? "memperbarui" : "menambahkan"} notulen rapat "${form.title}"`,
-      time: new Date().toISOString().slice(0, 16).replace("T", " "),
       severity: user?.role === "Owner" || user?.role === "Wakil Owner" || user?.role === "Developer" ? "owner" : "info",
     });
 

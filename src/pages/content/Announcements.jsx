@@ -6,6 +6,7 @@ import { getCurrentUser } from "../../utils/auth";
 import { Page } from "../../components/PageShell";
 import { useAppData } from "../../data/AppDataProvider";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
+import { logActivity } from "../../utils/activity";
 
 export default function Announcements() {
   const user = getCurrentUser();
@@ -28,7 +29,7 @@ export default function Announcements() {
         ]}
       />
       <Modal open={open} title="Form Pengumuman" onClose={() => setOpen(false)}>
-        <AnnouncementForm divisions={divisions} user={user} onSaved={() => { setOpen(false); reload(); }} />
+        <AnnouncementForm divisions={divisions} user={user} onSaved={() => { setOpen(false); reload(["announcements"]); }} />
       </Modal>
     </Page>
   );
@@ -57,12 +58,6 @@ function AnnouncementForm({ divisions, user, onSaved }) {
       return;
     }
 
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) {
-      setMessage("Session login belum aktif. Silakan logout lalu login ulang.");
-      return;
-    }
-
     setSaving(true);
     const today = new Date().toISOString().slice(0, 10);
     const { error } = await supabase.from("announcements").insert({
@@ -81,11 +76,10 @@ function AnnouncementForm({ divisions, user, onSaved }) {
       return;
     }
 
-    await supabase.from("activity_logs").insert({
+    logActivity({
       actor: user?.name || "Owner",
-      division_id: "all",
+      divisionId: "all",
       action: `membuat pengumuman "${form.title}"`,
-      time: new Date().toISOString().slice(0, 16).replace("T", " "),
       severity: "owner",
     });
 

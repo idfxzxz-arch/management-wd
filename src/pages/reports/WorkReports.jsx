@@ -5,6 +5,7 @@ import Modal from "../../components/Modal";
 import { useMemo, useState } from "react";
 import { Activity, AlertTriangle, BarChart3, CheckCircle2, ClipboardList, ExternalLink, Eye, Send, Target } from "lucide-react";
 import { getCurrentUser } from "../../utils/auth";
+import { logActivity } from "../../utils/activity";
 import { detectPerformance, isStaffLike } from "../../utils/helpers";
 import {
   buildOutputSummaryRows,
@@ -14,7 +15,6 @@ import {
 } from "../../utils/targetAccess";
 import { Page } from "../../components/PageShell";
 import StatCard from "../../components/StatCard";
-import ProgressBar from "../../components/ProgressBar";
 import { useAppData } from "../../data/AppDataProvider";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 
@@ -82,7 +82,7 @@ export default function WorkReports() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard title="Laporan Mingguan" value={weeklyRows.length} icon={ClipboardList} tone="blue" />
         <StatCard title="Target Selesai" value={`${totals.completed}/${totals.target}`} icon={Target} tone="purple" />
-        <StatCard title="Rata-rata Progress" value={`${averageProgress}%`} icon={BarChart3} tone="green" />
+        <StatCard title="Revisi" value={totals.revision} icon={BarChart3} tone="yellow" />
         <StatCard title="Terlambat" value={totals.late} icon={AlertTriangle} tone="red" />
         <StatCard title="Skor Kinerja" value={detected.score} icon={Activity} tone={detected.tone} />
       </div>
@@ -99,18 +99,12 @@ export default function WorkReports() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-xl border border-slate-200 bg-white/80 p-4 dark:border-slate-700/60 dark:bg-[#111827]/80">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Completion Rate</p>
-                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{completionRate}%</p>
-              </div>
-              <ProgressBar value={completionRate} />
+              <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Capaian Target</p>
+              <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">{totals.completed}/{totals.target} Selesai</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white/80 p-4 dark:border-slate-700/60 dark:bg-[#111827]/80">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Average Progress</p>
-                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{averageProgress}%</p>
-              </div>
-              <ProgressBar value={averageProgress} />
+              <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Terlambat & Revisi</p>
+              <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">{totals.late} Telat • {totals.revision} Revisi</p>
             </div>
           </div>
         </div>
@@ -157,16 +151,6 @@ export default function WorkReports() {
               { key: "divisionId", header: "Divisi", width: "170px", render: (row) => divisionName(row.divisionId) },
               { key: "approvedTargets", header: "Target ACC", width: "120px", render: (row) => `${row.approvedTargets}/${row.totalTargets}` },
               { key: "completed", header: "Output Selesai", width: "130px", render: (row) => `${row.completed}/${row.totalTargets}` },
-              {
-                key: "avgProgress",
-                header: "Rata-rata Progress",
-                width: "190px",
-                render: (row) => (
-                  <div className="min-w-[155px]">
-                    <ProgressBar value={row.avgProgress} />
-                  </div>
-                ),
-              },
               {
                 key: "late",
                 header: "Terlambat",
@@ -219,7 +203,6 @@ export default function WorkReports() {
               { key: "staff", header: "Nama" },
               { key: "divisionId", header: "Divisi", render: (row) => divisionName(row.divisionId) },
               { key: "target", header: "Target", render: (row) => `${row.completedTasks}/${row.targetTasks}` },
-              { key: "averageProgress", header: "Progress", render: (row) => <div className="min-w-[150px]"><ProgressBar value={row.averageProgress} /></div> },
               { key: "detected", header: "Deteksi", render: (row) => <Badge>{row.detected.label}</Badge> },
               { key: "summary", header: "Ringkasan Output", render: (row) => <span className="cell-clamp">{row.summary}</span> },
               { key: "blocker", header: "Kendala", render: (row) => <span className="cell-clamp">{row.blocker}</span> },
@@ -243,7 +226,6 @@ export default function WorkReports() {
             { key: "staff", header: "Nama" },
             { key: "divisionId", header: "Divisi", render: (row) => divisionName(row.divisionId) },
             { key: "target", header: "Target", render: (row) => `${row.completedTasks}/${row.targetTasks}` },
-            { key: "averageProgress", header: "Progress", render: (row) => <div className="min-w-[150px]"><ProgressBar value={row.averageProgress} /></div> },
             { key: "detected", header: "Deteksi", render: (row) => <Badge>{row.detected.label}</Badge> },
             { key: "summary", header: "Ringkasan", render: (row) => <span className="cell-clamp">{row.summary}</span> },
             { key: "blocker", header: "Kendala", render: (row) => <span className="cell-clamp">{row.blocker}</span> },
@@ -283,7 +265,7 @@ export default function WorkReports() {
         />
       </section>
       <Modal open={canSubmitReport && open} title="Form Laporan Kerja" onClose={() => setOpen(false)}>
-        <ReportForm user={user} onSaved={() => { setOpen(false); reload(); }} />
+        <ReportForm user={user} onSaved={() => { setOpen(false); reload(["reports", "weeklyReports"]); }} />
       </Modal>
       <Modal open={Boolean(selectedDailyReport)} title="Detail Laporan Harian" onClose={() => setSelectedDailyReport(null)} size="lg">
         {selectedDailyReport && (
@@ -358,12 +340,6 @@ function ReportForm({ user, onSaved }) {
       return;
     }
 
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) {
-      setMessage("Session login belum aktif. Silakan logout lalu login ulang.");
-      return;
-    }
-
     setSaving(true);
     const today = new Date().toISOString().slice(0, 10);
     const staff = user?.name || "Staff";
@@ -407,11 +383,10 @@ function ReportForm({ user, onSaved }) {
       return;
     }
 
-    await supabase.from("activity_logs").insert({
+    logActivity({
       actor: staff,
-      division_id: divisionId,
+      divisionId,
       action: `mengirim ${type === "daily" ? "laporan harian" : type === "monthly" ? "laporan bulanan" : "laporan mingguan"}`,
-      time: new Date().toISOString().slice(0, 16).replace("T", " "),
       severity: "info",
     });
 
@@ -445,7 +420,6 @@ function ReportForm({ user, onSaved }) {
           )}
           <label className="form-field"><span className="form-label">Target Tugas</span><input className="form-control" type="number" min="0" placeholder="Target tugas" value={form.targetTasks} onChange={(event) => updateField("targetTasks", event.target.value)} /></label>
           <label className="form-field"><span className="form-label">Tugas Selesai</span><input className="form-control" type="number" min="0" placeholder="Tugas selesai" value={form.completedTasks} onChange={(event) => updateField("completedTasks", event.target.value)} /></label>
-          <label className="form-field"><span className="form-label">Rata-rata Progress</span><input className="form-control" type="number" min="0" max="100" placeholder="Rata-rata progress" value={form.averageProgress} onChange={(event) => updateField("averageProgress", event.target.value)} /></label>
           <label className="form-field"><span className="form-label">Tugas Terlambat</span><input className="form-control" type="number" min="0" placeholder="Tugas terlambat" value={form.lateTasks} onChange={(event) => updateField("lateTasks", event.target.value)} /></label>
           <label className="form-field"><span className="form-label">Tugas Revisi</span><input className="form-control" type="number" min="0" placeholder="Tugas revisi" value={form.revisionTasks} onChange={(event) => updateField("revisionTasks", event.target.value)} /></label>
         </div>

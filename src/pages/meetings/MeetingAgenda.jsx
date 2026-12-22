@@ -7,6 +7,7 @@ import { getCurrentUser } from "../../utils/auth";
 import { useAppData } from "../../data/AppDataProvider";
 import { Page } from "../../components/PageShell";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
+import { logActivity } from "../../utils/activity";
 
 export default function MeetingAgenda() {
   const user = getCurrentUser();
@@ -27,12 +28,6 @@ export default function MeetingAgenda() {
       return;
     }
 
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) {
-      setMessage("Session login belum aktif. Silakan logout lalu login ulang.");
-      return;
-    }
-
     setDeletingNow(true);
     const { error: deleteError } = await supabase.from("meetings").delete().eq("id", deleting.id);
     if (deleteError) {
@@ -41,18 +36,17 @@ export default function MeetingAgenda() {
       return;
     }
 
-    await supabase.from("activity_logs").insert({
+    logActivity({
       actor: user?.name || "User",
-      division_id: deleting.divisionId,
+      divisionId: deleting.divisionId,
       action: `menghapus agenda rapat "${deleting.topic}"`,
-      time: new Date().toISOString().slice(0, 16).replace("T", " "),
       severity: "warning",
     });
 
     setDeletingNow(false);
     setDeleting(null);
     setMessage("Agenda berhasil dihapus.");
-    reload();
+    reload(["meetings"]);
   }
 
   return (
@@ -98,10 +92,10 @@ export default function MeetingAgenda() {
         ]}
       />
       <Modal open={open} title="Tambah Agenda Rapat" onClose={() => setOpen(false)}>
-        <MeetingForm divisions={divisions} user={user} onSaved={() => { setOpen(false); reload(); }} />
+        <MeetingForm divisions={divisions} user={user} onSaved={() => { setOpen(false); reload(["meetings"]); }} />
       </Modal>
       <Modal open={Boolean(editing)} title="Edit Agenda Rapat" onClose={() => setEditing(null)}>
-        {editing && <MeetingForm meeting={editing} divisions={divisions} user={user} onSaved={() => { setEditing(null); setMessage("Agenda berhasil diperbarui."); reload(); }} />}
+        {editing && <MeetingForm meeting={editing} divisions={divisions} user={user} onSaved={() => { setEditing(null); setMessage("Agenda berhasil diperbarui."); reload(["meetings"]); }} />}
       </Modal>
       <Modal open={Boolean(deleting)} title="Hapus Agenda Rapat" onClose={() => !deletingNow && setDeleting(null)}>
         {deleting && (
@@ -148,12 +142,6 @@ function MeetingForm({ meeting = null, divisions, user, onSaved }) {
       return;
     }
 
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) {
-      setMessage("Session login belum aktif. Silakan logout lalu login ulang.");
-      return;
-    }
-
     setSaving(true);
     const participants = form.participants.split(",").map((item) => item.trim()).filter(Boolean);
     const payload = {
@@ -176,11 +164,10 @@ function MeetingForm({ meeting = null, divisions, user, onSaved }) {
       return;
     }
 
-    await supabase.from("activity_logs").insert({
+    logActivity({
       actor: user?.name || "User",
-      division_id: form.divisionId,
+      divisionId: form.divisionId,
       action: `${meeting ? "memperbarui" : "menambahkan"} agenda rapat "${form.topic}"`,
-      time: new Date().toISOString().slice(0, 16).replace("T", " "),
       severity: user?.role === "Owner" || user?.role === "Wakil Owner" || user?.role === "Developer" ? "owner" : "info",
     });
 
