@@ -9,6 +9,8 @@ export const DEFAULT_TARGET_ALLOWED_EMAILS = [
 
 export const TARGET_STATUS_OPTIONS = ["Menunggu ACC Owner", "Disetujui", "Perlu Evaluasi"];
 
+export const GOAL_STATUS_OPTIONS = ["Aktif", "Dalam Proses", "Tercapai", "Tidak Tercapai"];
+
 export function parseAllowedEmails(rawValue = "") {
   const parsed = String(rawValue || "")
     .split(/[\n,;]+/)
@@ -147,6 +149,15 @@ export function formatShortDate(dateStr) {
   const date = new Date(`${String(dateStr).slice(0, 10)}T00:00:00`);
   if (Number.isNaN(date.getTime())) return dateStr;
   return new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric" }).format(date);
+}
+
+export function getLastDayOfMonth(monthKey) {
+  const [yearStr, monthStr] = String(monthKey || monthKeyFromDate()).split("-");
+  const year = Number(yearStr);
+  const monthIndex = Number(monthStr) - 1;
+  const day = new Date(year, monthIndex + 1, 0).getDate();
+  const dateKey = `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  return { day, dateKey };
 }
 
 export function getCalendarDays(monthKey) {

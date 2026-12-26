@@ -8,6 +8,7 @@ const emptyData = {
   divisions: [],
   employees: [],
   tasks: [],
+  monthlyGoals: [],
   taskSubmissions: [],
   meetings: [],
   minutes: [],
@@ -25,6 +26,7 @@ const tableMap = [
   ["divisions", "divisions", mapDivision],
   ["employees", "employees", mapEmployee],
   ["tasks", "tasks", mapTask],
+  ["monthlyGoals", "monthly_goals", mapMonthlyGoal, true],
   ["taskSubmissions", "task_submissions", mapTaskSubmission],
   ["meetings", "meetings", mapMeeting],
   ["minutes", "minutes", mapMinute],
@@ -91,17 +93,21 @@ export function AppDataProvider({ children }) {
         : tableMap;
 
       const results = await Promise.all(
-        targetTables.map(async ([key, table, mapper]) => {
+        targetTables.map(async ([key, table, mapper, optional = false]) => {
           const { data: rows, error: tableError } = await supabase.from(table).select("*");
-          return { key, rows, tableError, mapper };
+          return { key, rows, tableError, mapper, optional };
         })
       );
 
       let firstError = "";
       const updates = {};
-      for (const { key, rows, tableError, mapper } of results) {
+      for (const { key, rows, tableError, mapper, optional } of results) {
         if (tableError) {
-          if (!firstError) firstError = tableError.message;
+          if (optional) {
+            updates[key] = [];
+          } else if (!firstError) {
+            firstError = tableError.message;
+          }
         } else {
           updates[key] = (rows || []).map(mapper);
         }
@@ -244,6 +250,25 @@ function mapTask(row) {
     approvedAt: row.approved_at,
     approvedBy: row.approved_by || "",
     history: row.history || [],
+  };
+}
+
+function mapMonthlyGoal(row) {
+  return {
+    id: row.id,
+    month: row.month,
+    title: row.title,
+    targetMetric: row.target_metric || "",
+    description: row.description || "",
+    scope: row.scope || "personal",
+    employeeId: row.employee_id,
+    divisionId: row.division_id || "all",
+    progress: Number(row.progress || 0),
+    status: row.status || "Aktif",
+    createdByEmail: row.created_by_email || "",
+    createdByName: row.created_by_name || "",
+    createdAt: row.created_at || null,
+    updatedAt: row.updated_at || null,
   };
 }
 

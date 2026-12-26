@@ -9,17 +9,22 @@ import {
   ChevronRight,
   ClipboardList,
   ExternalLink,
+  Flag,
   Pencil,
   Plus,
   ShieldAlert,
   ShieldCheck,
+  Target,
   Trash2,
   UserPlus,
+  Users,
 } from "lucide-react";
 import Badge from "../../components/Badge";
 import DeadlineAlertBanner from "../../components/DeadlineAlertBanner";
 import Modal from "../../components/Modal";
+import MonthlyGoalModal from "../../components/MonthlyGoalModal";
 import { Page } from "../../components/PageShell";
+import ProgressBar from "../../components/ProgressBar";
 import SelfTargetModal from "../../components/SelfTargetModal";
 import StatCard from "../../components/StatCard";
 import { useAppData } from "../../data/AppDataProvider";
@@ -35,6 +40,7 @@ import {
   getAllowedTargetEmails,
   getCalendarDays,
   getDeadlineMeta,
+  getLastDayOfMonth,
   getPicColorStyle,
   hasTargetWorkspaceAccess,
   isTargetOwner,
@@ -68,10 +74,12 @@ const chipDotClasses = {
 
 export default function TargetCalendar() {
   const user = getCurrentUser();
-  const { tasks, employees, settings, divisionName, employeeName, loading, error, reload, patchData } = useAppData();
+  const { tasks, monthlyGoals = [], employees, settings, divisionName, employeeName, loading, error, reload, patchData } = useAppData();
 
   const hasAccess = hasTargetWorkspaceAccess(user, settings);
   const isOwner = isTargetOwner(user);
+  const isManagement =
+    isOwner || user?.role === "Wakil Owner" || user?.role === "Developer";
   const isNaylaUser =
     user?.email?.trim().toLowerCase() === "naylarizki16@gmail.com" ||
     user?.name?.trim().toLowerCase().includes("nayla");
@@ -90,6 +98,9 @@ export default function TargetCalendar() {
   const [selectedDate, setSelectedDate] = useState(null);
   const [editingTask, setEditingTask] = useState(null);
   const [creatingDate, setCreatingDate] = useState(null);
+  const [creatingGoalMonth, setCreatingGoalMonth] = useState(null);
+  const [editingGoal, setEditingGoal] = useState(null);
+  const [deletingGoal, setDeletingGoal] = useState(null);
   const [evaluatingTask, setEvaluatingTask] = useState(null);
   const [evalNote, setEvalNote] = useState("");
   const [deletingTask, setDeletingTask] = useState(null);
@@ -126,6 +137,31 @@ export default function TargetCalendar() {
   }, [tasks, selectedMonth, picFilter, accFilter]);
 
   const calendarCells = useMemo(() => getCalendarDays(selectedMonth), [selectedMonth]);
+  const lastDayInfo = useMemo(() => getLastDayOfMonth(selectedMonth), [selectedMonth]);
+
+  const monthGoals = useMemo(() => {
+    return monthlyGoals
+      .filter((goal) => {
+        if (goal.month !== selectedMonth) return false;
+        if (picFilter !== "all" && goal.scope !== "team" && String(goal.employeeId) !== String(picFilter)) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        if (a.scope !== b.scope) return a.scope === "team" ? -1 : 1;
+        return (a.id || 0) - (b.id || 0);
+      });
+  }, [monthlyGoals, selectedMonth, picFilter]);
+
+  const goalStats = useMemo(() => {
+    const achieved = monthGoals.filter((g) => g.status === "Tercapai").length;
+    const inProgress = monthGoals.filter((g) => g.status === "Dalam Proses").length;
+    const avgProgress = monthGoals.length
+      ? Math.round(monthGoals.reduce((sum, g) => sum + Number(g.progress || 0), 0) / monthGoals.length)
+      : 0;
+    return { total: monthGoals.length, achieved, inProgress, avgProgress };
+  }, [monthGoals]);
 
   const tasksByDate = useMemo(() => {
     const map = new Map();
@@ -360,7 +396,76 @@ export default function TargetCalendar() {
     });
   }
 
+  function canManageGoal(goal) {
+    if (isManagement) return true;
+    return (
+      String(goal.employeeId) === String(user?.employeeId) ||
+      goal.createdByEmail?.toLowerCase() === user?.email?.toLowerCase()
+    );
+  }
+
+  async function markGoalAchieved(goal) {
+    if (!canManageGoal(goal) || !isSupabaseConfigured || busy) return;
+    setNotice("");
+    const now = new Date().toISOString();
+
+    patchData((prev) => ({
+      ...prev,
+      monthlyGoals: (prev.monthlyGoals || []).map((item) =>
+        item.id === goal.id ? { ...item, status: "Tercapai", progress: 100, updatedAt: now } : item
+      ),
+    }));
+    setNotice(`Goal "${goal.title}" ditandai Tercapai.`);
+
+    const { error: updateError } = await supabase
+      .from("monthly_goals")
+      .update({ status: "Tercapai", progress: 100, updated_at: now })
+      .eq("id", goal.id);
+
+    if (updateError) {
+      setNotice(updateError.message);
+      reload(["monthlyGoals"]);
+      return;
+    }
+
+    logActivity({
+      actor: user?.name || "User",
+      divisionId: goal.divisionId || "all",
+      action: `menandai goal akhir bulan "${goal.title}" sebagai Tercapai`,
+      severity: "success",
+    });
+    reload(["monthlyGoals"]);
+  }
+
+  async function deleteGoal() {
+    if (!deletingGoal || !canManageGoal(deletingGoal) || busy) return;
+    const targetGoal = deletingGoal;
+    setNotice("");
+
+    patchData((prev) => ({
+      ...prev,
+      monthlyGoals: (prev.monthlyGoals || []).filter((item) => item.id !== targetGoal.id),
+    }));
+    setDeletingGoal(null);
+    setNotice(`Goal "${targetGoal.title}" berhasil dihapus.`);
+
+    const { error: delError } = await supabase.from("monthly_goals").delete().eq("id", targetGoal.id);
+    if (delError) {
+      setNotice(delError.message);
+      reload(["monthlyGoals"]);
+      return;
+    }
+
+    logActivity({
+      actor: user?.name || "User",
+      divisionId: targetGoal.divisionId || "all",
+      action: `menghapus goal akhir bulan "${targetGoal.title}"`,
+      severity: "warning",
+    });
+  }
+
   const dayModalTasks = selectedDate ? tasksByDate.get(selectedDate) || [] : [];
+  const isSelectedLastDay = Boolean(selectedDate && selectedDate === lastDayInfo.dateKey);
 
   return (
     <Page
@@ -467,7 +572,7 @@ export default function TargetCalendar() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-900/70 sm:inline-flex sm:w-auto">
+          <div className="grid grid-cols-3 rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-900/70 sm:inline-flex sm:w-auto">
             <button
               type="button"
               onClick={() => setViewMode("calendar")}
@@ -489,6 +594,17 @@ export default function TargetCalendar() {
               }`}
             >
               Daftar ({monthTasks.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("goals")}
+              className={`truncate rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                viewMode === "goals"
+                  ? "bg-white text-indigo-700 shadow-xs dark:bg-slate-800 dark:text-indigo-300"
+                  : "text-slate-500 dark:text-slate-400"
+              }`}
+            >
+              Goals ({monthGoals.length})
             </button>
           </div>
         </div>
@@ -561,7 +677,8 @@ export default function TargetCalendar() {
               })}
             </div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-200">
-              Siklus pengisian tgl 30 untuk target tgl 1–30 bulan depan
+              <Flag size={12} />
+              Akhir bulan (tgl {lastDayInfo.day}): menu Goals
             </span>
           </div>
 
@@ -584,7 +701,8 @@ export default function TargetCalendar() {
               }
               const dayTasks = tasksByDate.get(cell.dateKey) || [];
               const isToday = cell.dateKey === todayKey;
-              const isDay30 = cell.day === 30;
+              const isLastDay = cell.day === lastDayInfo.day;
+              const isDay30 = cell.day === 30 && !isLastDay;
               return (
                 <div
                   key={cell.key}
@@ -597,25 +715,37 @@ export default function TargetCalendar() {
                   className={`group flex min-h-[54px] cursor-pointer flex-col justify-between rounded-lg border p-1 transition hover:border-blue-300 hover:shadow-sm sm:min-h-[88px] sm:p-1.5 md:min-h-[124px] md:justify-start md:rounded-xl md:p-2 ${
                     isToday
                       ? "border-blue-500 bg-blue-50/40 ring-1 ring-blue-500/30 dark:border-blue-400 dark:bg-blue-950/35"
-                      : isDay30
-                        ? "border-indigo-200 bg-indigo-50/25 dark:border-indigo-500/35 dark:bg-indigo-950/25"
-                        : "border-slate-200/80 bg-white dark:border-slate-700/70 dark:bg-[#151e31]"
+                      : isLastDay
+                        ? "border-indigo-300 bg-indigo-50/45 ring-1 ring-indigo-300/40 dark:border-indigo-500/50 dark:bg-indigo-950/35"
+                        : isDay30
+                          ? "border-indigo-200 bg-indigo-50/25 dark:border-indigo-500/35 dark:bg-indigo-950/25"
+                          : "border-slate-200/80 bg-white dark:border-slate-700/70 dark:bg-[#151e31]"
                   }`}
                 >
                   <div className="flex items-center justify-center gap-1 md:justify-between">
                     <span
                       className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-semibold sm:h-6 sm:w-6 sm:text-xs ${
-                        isToday ? "bg-[var(--accent)] text-white" : "text-slate-700 dark:text-slate-200"
+                        isToday
+                          ? "bg-[var(--accent)] text-white"
+                          : isLastDay
+                            ? "bg-indigo-600 text-white"
+                            : "text-slate-700 dark:text-slate-200"
                       }`}
                     >
                       {cell.day}
                     </span>
+                    {isLastDay && (
+                      <span className="hidden items-center gap-1 rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-900/70 dark:text-indigo-200 md:inline-flex">
+                        <Flag size={10} />
+                        {monthGoals.length > 0 ? `Goals (${monthGoals.length})` : "Goals"}
+                      </span>
+                    )}
                     {isDay30 && (
                       <span className="hidden rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200 md:inline-block">
                         Isi Tgl 1–30
                       </span>
                     )}
-                    {!isDay30 && dayTasks.length > 0 && (
+                    {!isLastDay && !isDay30 && dayTasks.length > 0 && (
                       <span className="hidden text-[10px] font-semibold text-slate-400 md:inline">
                         {dayTasks.length} item
                       </span>
@@ -624,7 +754,10 @@ export default function TargetCalendar() {
 
                   {/* Mobile status indicator dots */}
                   <div className="mt-1 flex min-h-[12px] flex-wrap items-center justify-center gap-0.5 md:hidden">
-                    {dayTasks.slice(0, 3).map((task) => {
+                    {isLastDay && (
+                      <Flag size={9} className="shrink-0 text-indigo-600 dark:text-indigo-300" />
+                    )}
+                    {dayTasks.slice(0, isLastDay ? 2 : 3).map((task) => {
                       const meta = getDeadlineMeta(task);
                       const picStyle = picColorForTask(task);
                       const dotClass = isNaylaUser
@@ -634,16 +767,29 @@ export default function TargetCalendar() {
                         : picStyle.dot;
                       return <span key={task.id} className={`h-1.5 w-1.5 rounded-full ${dotClass}`} />;
                     })}
-                    {dayTasks.length > 3 && (
+                    {dayTasks.length > (isLastDay ? 2 : 3) && (
                       <span className="text-[9px] font-semibold leading-none text-slate-400">
-                        +{dayTasks.length - 3}
+                        +{dayTasks.length - (isLastDay ? 2 : 3)}
                       </span>
                     )}
                   </div>
 
                   {/* Desktop full task chips */}
                   <div className="mt-1.5 hidden space-y-1 overflow-hidden md:block">
-                    {dayTasks.slice(0, 3).map((task) => {
+                    {isLastDay && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setCreatingGoalMonth(selectedMonth);
+                        }}
+                        className="flex w-full items-center justify-center gap-1 rounded-md border border-dashed border-indigo-400 bg-white/80 px-1.5 py-1 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-600 hover:text-white dark:border-indigo-400/60 dark:bg-indigo-950/60 dark:text-indigo-200 dark:hover:bg-indigo-600 dark:hover:text-white"
+                      >
+                        <Plus size={11} />
+                        <span>Tambah Goal</span>
+                      </button>
+                    )}
+                    {dayTasks.slice(0, isLastDay ? 2 : 3).map((task) => {
                       const meta = getDeadlineMeta(task);
                       const picStyle = picColorForTask(task);
                       const chipClass = isNaylaUser
@@ -674,9 +820,9 @@ export default function TargetCalendar() {
                         </div>
                       );
                     })}
-                    {dayTasks.length > 3 && (
+                    {dayTasks.length > (isLastDay ? 2 : 3) && (
                       <p className="px-1 text-[10px] font-semibold text-slate-500">
-                        +{dayTasks.length - 3} lainnya
+                        +{dayTasks.length - (isLastDay ? 2 : 3)} lainnya
                       </p>
                     )}
                   </div>
@@ -703,7 +849,143 @@ export default function TargetCalendar() {
                 );
               })
             )}
+            <span className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-300">
+              <Flag size={10} />
+              Goals (Tgl {lastDayInfo.day})
+            </span>
           </div>
+
+          {/* End-of-Month Goals Quick Summary Panel */}
+          <div className="mt-4 rounded-2xl border border-indigo-200/80 bg-indigo-50/40 p-4 dark:border-indigo-500/30 dark:bg-indigo-950/20">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-2.5">
+                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-xs">
+                  <Target size={16} />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    Goals Akhir Bulan — {formatMonthLabel(selectedMonth)}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Terkait tanggal {lastDayInfo.day} {formatMonthLabel(selectedMonth)} • {goalStats.achieved}/{goalStats.total} tercapai (rata-rata {goalStats.avgProgress}%)
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {monthGoals.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("goals")}
+                    className="rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-50 dark:border-indigo-500/35 dark:bg-slate-900 dark:text-indigo-200"
+                  >
+                    Lihat Semua ({monthGoals.length})
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setCreatingGoalMonth(selectedMonth)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700"
+                >
+                  <Plus size={14} />
+                  Tambah Goal
+                </button>
+              </div>
+            </div>
+
+            {monthGoals.length === 0 ? (
+              <p className="mt-3 rounded-xl border border-dashed border-indigo-200 bg-white/70 px-3.5 py-3 text-xs text-slate-500 dark:border-indigo-500/30 dark:bg-slate-900/40 dark:text-slate-400">
+                Belum ada goals untuk akhir bulan {formatMonthLabel(selectedMonth)}. Klik{" "}
+                <strong className="text-indigo-700 dark:text-indigo-300">Tambah Goal</strong> atau tanggal{" "}
+                <strong>{lastDayInfo.day}</strong> di kalender untuk menambahkan.
+              </p>
+            ) : (
+              <div className="mt-3 grid gap-2.5 md:grid-cols-2">
+                {monthGoals.slice(0, 4).map((goal) => (
+                  <GoalCard
+                    key={goal.id}
+                    goal={goal}
+                    employeeName={employeeName}
+                    picColor={getPicColorStyle(employeeById.get(String(goal.employeeId)))}
+                    canManage={canManageGoal(goal)}
+                    compact
+                    onEdit={() => setEditingGoal(goal)}
+                    onDelete={() => setDeletingGoal(goal)}
+                    onMarkAchieved={() => markGoalAchieved(goal)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      ) : viewMode === "goals" ? (
+        <section className="space-y-4">
+          <div className="surface-panel flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+            <div>
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                Goals Akhir Bulan — {formatMonthLabel(selectedMonth)}
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                Jatuh tempo akhir bulan ({formatShortDate(lastDayInfo.dateKey)}). Tetapkan target utama tim maupun individu setiap akhir bulan.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedMonth(nextMonthKey);
+                }}
+                className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-500/35 dark:bg-indigo-950/40 dark:text-indigo-200"
+              >
+                Goals {formatMonthLabel(nextMonthKey)}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCreatingGoalMonth(selectedMonth)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700"
+              >
+                <Plus size={15} />
+                Tambah Goal
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <StatCard title="Total Goals" value={goalStats.total} icon={Target} tone="blue" compact />
+            <StatCard title="Tercapai" value={goalStats.achieved} icon={CheckCheck} tone="green" compact />
+            <StatCard title="Dalam Proses" value={goalStats.inProgress} icon={ClipboardList} tone="amber" compact />
+            <StatCard title="Rata-rata Progres" value={`${goalStats.avgProgress}%`} icon={Flag} tone="purple" compact />
+          </div>
+
+          {monthGoals.length === 0 ? (
+            <div className="surface-panel p-8 text-center">
+              <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                Belum ada goals akhir bulan untuk {formatMonthLabel(selectedMonth)}.
+              </p>
+              <button
+                type="button"
+                onClick={() => setCreatingGoalMonth(selectedMonth)}
+                className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700"
+              >
+                <Plus size={15} />
+                Tambah Goal Pertama
+              </button>
+            </div>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {monthGoals.map((goal) => (
+                <GoalCard
+                  key={goal.id}
+                  goal={goal}
+                  employeeName={employeeName}
+                  picColor={getPicColorStyle(employeeById.get(String(goal.employeeId)))}
+                  canManage={canManageGoal(goal)}
+                  onEdit={() => setEditingGoal(goal)}
+                  onDelete={() => setDeletingGoal(goal)}
+                  onMarkAchieved={() => markGoalAchieved(goal)}
+                />
+              ))}
+            </div>
+          )}
         </section>
       ) : (
         <section className="space-y-3">
@@ -824,11 +1106,62 @@ export default function TargetCalendar() {
       {/* Modal: Detail Tanggal */}
       <Modal
         open={Boolean(selectedDate)}
-        title={`Agenda Tanggal ${formatShortDate(selectedDate)}`}
+        title={`Agenda Tanggal ${formatShortDate(selectedDate)}${isSelectedLastDay ? " • Akhir Bulan" : ""}`}
         size="lg"
         onClose={() => setSelectedDate(null)}
       >
         <div className="space-y-4">
+          {isSelectedLastDay && (
+            <div className="space-y-3 rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4 dark:border-indigo-500/35 dark:bg-indigo-950/30">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Flag size={15} className="text-indigo-600 dark:text-indigo-300" />
+                  <p className="text-sm font-semibold text-indigo-950 dark:text-indigo-100">
+                    Goals Akhir Bulan — {formatMonthLabel(selectedMonth)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedDate(null);
+                    setCreatingGoalMonth(selectedMonth);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700"
+                >
+                  <Plus size={14} />
+                  Tambah Goal
+                </button>
+              </div>
+              {monthGoals.length === 0 ? (
+                <p className="text-xs text-indigo-800/80 dark:text-indigo-200/80">
+                  Belum ada goals akhir bulan. Klik <strong>Tambah Goal</strong> untuk mencatat target utama bulan ini atau bulan depan.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {monthGoals.map((goal) => (
+                    <GoalCard
+                      key={goal.id}
+                      goal={goal}
+                      employeeName={employeeName}
+                      picColor={getPicColorStyle(employeeById.get(String(goal.employeeId)))}
+                      canManage={canManageGoal(goal)}
+                      compact
+                      onEdit={() => {
+                        setSelectedDate(null);
+                        setEditingGoal(goal);
+                      }}
+                      onDelete={() => {
+                        setSelectedDate(null);
+                        setDeletingGoal(goal);
+                      }}
+                      onMarkAchieved={() => markGoalAchieved(goal)}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs text-slate-500">
               {dayModalTasks.length
@@ -1067,6 +1400,87 @@ export default function TargetCalendar() {
         )}
       </Modal>
 
+      {/* Modal: Tambah Goal Akhir Bulan */}
+      <Modal
+        open={Boolean(creatingGoalMonth)}
+        title="Tambah Goal Akhir Bulan"
+        size="lg"
+        onClose={() => setCreatingGoalMonth(null)}
+      >
+        {creatingGoalMonth && (
+          <MonthlyGoalModal
+            defaultMonth={creatingGoalMonth}
+            user={user}
+            employees={employees}
+            allowedEmails={allowedEmails}
+            onCancel={() => setCreatingGoalMonth(null)}
+            onSaved={(msg, savedMonth) => {
+              setCreatingGoalMonth(null);
+              if (savedMonth) setSelectedMonth(savedMonth);
+              setNotice(msg);
+              reload(["monthlyGoals"]);
+            }}
+          />
+        )}
+      </Modal>
+
+      {/* Modal: Edit Goal Akhir Bulan */}
+      <Modal
+        open={Boolean(editingGoal)}
+        title="Edit Goal Akhir Bulan"
+        size="lg"
+        onClose={() => setEditingGoal(null)}
+      >
+        {editingGoal && (
+          <MonthlyGoalModal
+            goal={editingGoal}
+            user={user}
+            employees={employees}
+            allowedEmails={allowedEmails}
+            onCancel={() => setEditingGoal(null)}
+            onSaved={(msg, savedMonth) => {
+              setEditingGoal(null);
+              if (savedMonth) setSelectedMonth(savedMonth);
+              setNotice(msg);
+              reload(["monthlyGoals"]);
+            }}
+          />
+        )}
+      </Modal>
+
+      {/* Modal: Hapus Goal */}
+      <Modal
+        open={Boolean(deletingGoal)}
+        title="Hapus Goal Akhir Bulan"
+        onClose={() => !busy && setDeletingGoal(null)}
+      >
+        {deletingGoal && (
+          <div>
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              Goal <strong className="text-slate-900 dark:text-slate-100">{deletingGoal.title}</strong> akan dihapus permanen.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setDeletingGoal(null)}
+                className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={deleteGoal}
+                className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+              >
+                {busy ? "Menghapus..." : "Ya, Hapus"}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
       {/* Modal: Kelola Akses Tim (untuk menambahkan Tim Desain Grafis nanti) */}
       <Modal
         open={canEditAllowlist && allowlistOpen}
@@ -1085,6 +1499,80 @@ export default function TargetCalendar() {
         />
       </Modal>
     </Page>
+  );
+}
+
+function GoalCard({ goal, employeeName, picColor, canManage, compact = false, onEdit, onDelete, onMarkAchieved }) {
+  const isTeam = goal.scope === "team";
+
+  return (
+    <article className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs transition hover:border-indigo-200 dark:border-slate-700/70 dark:bg-[#151e31]">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {isTeam ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 dark:border-indigo-500/35 dark:bg-indigo-950/50 dark:text-indigo-200">
+                <Users size={11} />
+                Tim
+              </span>
+            ) : (
+              <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${picColor.pill}`}>
+                <span className={`h-1.5 w-1.5 rounded-full ${picColor.dot}`} />
+                {employeeName(goal.employeeId)}
+              </span>
+            )}
+            <Badge>{goal.status}</Badge>
+          </div>
+          <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{goal.title}</h4>
+          {goal.targetMetric && (
+            <p className="text-xs text-slate-600 dark:text-slate-300">
+              <span className="font-medium text-slate-500 dark:text-slate-400">KPI / Target:</span> {goal.targetMetric}
+            </p>
+          )}
+          {!compact && goal.description && (
+            <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">{goal.description}</p>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-3">
+        <ProgressBar value={goal.progress} size="sm" showLabel={false} />
+        <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+          <span>Progres: <strong className="text-slate-700 dark:text-slate-200">{goal.progress}%</strong></span>
+          {canManage && (
+            <div className="flex items-center gap-1.5">
+              {goal.status !== "Tercapai" && (
+                <button
+                  type="button"
+                  onClick={onMarkAchieved}
+                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-300"
+                  title="Tandai tercapai"
+                >
+                  <Check size={12} />
+                  Tercapai
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onEdit}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              >
+                <Pencil size={11} />
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={onDelete}
+                className="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 transition hover:bg-rose-100 dark:border-rose-500/35 dark:bg-rose-950/40 dark:text-rose-300"
+                title="Hapus goal"
+              >
+                <Trash2 size={11} />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </article>
   );
 }
 
