@@ -118,7 +118,7 @@ export default function WorkReports() {
                 Output Mingguan & Bulanan Otomatis ({formatMonthLabel(outputMonth)})
               </h2>
               <p className="mt-1 text-xs text-slate-500">
-                Rekap otomatis dari target bulanan (tgl 1–30), status ACC Owner, progres, dan link hasil kerja (Drive).
+                Rekap otomatis dari laporan harian & target bulanan, progres, dan link hasil kerja (Drive).
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -149,7 +149,7 @@ export default function WorkReports() {
             columns={[
               { key: "name", header: "Nama", width: "160px", contentClassName: "font-medium text-slate-900" },
               { key: "divisionId", header: "Divisi", width: "170px", render: (row) => divisionName(row.divisionId) },
-              { key: "approvedTargets", header: "Target ACC", width: "120px", render: (row) => `${row.approvedTargets}/${row.totalTargets}` },
+              { key: "totalTargets", header: "Total Laporan", width: "120px", render: (row) => `${row.totalTargets}` },
               { key: "completed", header: "Output Selesai", width: "130px", render: (row) => `${row.completed}/${row.totalTargets}` },
               {
                 key: "late",

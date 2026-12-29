@@ -63,9 +63,6 @@ export default function IndividualJobdesk() {
           { key: "assigneeId", header: "PIC", width: "105px", contentClassName: "font-medium text-slate-900", render: (row) => employeeName(row.assigneeId) },
           { key: "divisionId", header: "Divisi", width: "140px", render: (row) => divisionName(row.divisionId) },
           { key: "title", header: "Judul Tugas", width: "200px", contentClassName: "font-medium text-slate-900", render: (row) => <TaskPreview value={row.title} /> },
-          ...(hasWorkspace
-            ? [{ key: "targetStatus", header: "ACC Target", width: "145px", render: (row) => <Badge>{row.targetStatus || "Disetujui"}</Badge> }]
-            : []),
           {
             key: "deadline",
             header: "Deadline",
@@ -109,8 +106,8 @@ export default function IndividualJobdesk() {
                 {hasWorkspace && (
                   <button
                     type="button"
-                    title="Edit target & notulen kerja"
-                    aria-label={`Edit target ${row.title}`}
+                    title="Edit laporan & notulen kerja"
+                    aria-label={`Edit laporan ${row.title}`}
                     onClick={() => setEditingTask(row)}
                     className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 shadow-sm transition hover:bg-blue-100"
                   >
@@ -131,14 +128,7 @@ export default function IndividualJobdesk() {
               <TaskInfo label="Deadline" value={selectedTask.deadline} />
               <TaskInfo label="Prioritas" value={<Badge>{selectedTask.priority}</Badge>} />
               <TaskInfo label="Status" value={<Badge>{selectedTask.status}</Badge>} />
-              <TaskInfo label="ACC Target Owner" value={<Badge>{selectedTask.targetStatus || "Disetujui"}</Badge>} />
             </div>
-            {selectedTask.ownerEvalNote && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-                <p className="text-xs font-bold uppercase text-amber-700">Evaluasi / Peringatan Owner</p>
-                <p className="mt-1">{selectedTask.ownerEvalNote}</p>
-              </div>
-            )}
             <TaskTextBlock label="Judul Tugas" value={selectedTask.title} />
             <TaskTextBlock label="Target Output" value={selectedTask.target} />
             <TaskTextBlock label="Deskripsi" value={selectedTask.description} />

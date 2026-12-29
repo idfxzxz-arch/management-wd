@@ -252,10 +252,8 @@ export function getUserAlerts(tasks = [], user, settings = []) {
   const dueToday = openTasks.filter((task) => getDeadlineMeta(task).severity === "today");
   const dueTomorrow = openTasks.filter((task) => getDeadlineMeta(task).severity === "h1");
   const dueSoon = openTasks.filter((task) => getDeadlineMeta(task).severity === "h3");
-  const needsEvaluation = relevantTasks.filter((task) => task.targetStatus === "Perlu Evaluasi");
-  const waitingOwnerAcc = isOwner
-    ? tasks.filter((task) => task.targetStatus === "Menunggu ACC Owner")
-    : relevantTasks.filter((task) => task.targetStatus === "Menunggu ACC Owner");
+  const needsEvaluation = [];
+  const waitingOwnerAcc = [];
 
   const nextMonthKey = shiftMonthKey(monthKeyFromDate(new Date()), 1);
   const hasNextMonthTargets = relevantTasks.some((task) => (task.targetMonth || monthKeyFromDate(task.deadline)) === nextMonthKey);
@@ -265,7 +263,6 @@ export function getUserAlerts(tasks = [], user, settings = []) {
     overdue.length +
     dueToday.length +
     dueTomorrow.length +
-    (isOwner ? waitingOwnerAcc.length : needsEvaluation.length) +
     (planningReminder ? 1 : 0);
 
   return {

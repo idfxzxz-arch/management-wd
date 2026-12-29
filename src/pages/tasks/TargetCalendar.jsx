@@ -12,7 +12,6 @@ import {
   Flag,
   Pencil,
   Plus,
-  ShieldAlert,
   ShieldCheck,
   Target,
   Trash2,
@@ -32,7 +31,6 @@ import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 import { getCurrentUser } from "../../utils/auth";
 import { logActivity } from "../../utils/activity";
 import {
-  TARGET_STATUS_OPTIONS,
   TARGET_WORKSPACE_SETTING_KEY,
   canManageTargetAllowlist,
   formatMonthLabel,
@@ -44,6 +42,7 @@ import {
   getPicColorStyle,
   hasTargetWorkspaceAccess,
   isTargetOwner,
+  isTaskCompleted,
   monthKeyFromDate,
   parseAllowedEmails,
   shiftMonthKey,
@@ -93,7 +92,6 @@ export default function TargetCalendar() {
   const [selectedMonth, setSelectedMonth] = useState(currentMonthKey);
   const [viewMode, setViewMode] = useState("calendar");
   const [picFilter, setPicFilter] = useState("all");
-  const [accFilter, setAccFilter] = useState("all");
 
   const [selectedDate, setSelectedDate] = useState(null);
   const [editingTask, setEditingTask] = useState(null);
@@ -101,12 +99,10 @@ export default function TargetCalendar() {
   const [creatingGoalMonth, setCreatingGoalMonth] = useState(null);
   const [editingGoal, setEditingGoal] = useState(null);
   const [deletingGoal, setDeletingGoal] = useState(null);
-  const [evaluatingTask, setEvaluatingTask] = useState(null);
-  const [evalNote, setEvalNote] = useState("");
   const [deletingTask, setDeletingTask] = useState(null);
   const [allowlistOpen, setAllowlistOpen] = useState(false);
 
-  const [busy, setBusy] = useState(false);
+  const [busy] = useState(false);
   const [notice, setNotice] = useState("");
 
   const allowedEmployees = useMemo(
@@ -130,11 +126,10 @@ export default function TargetCalendar() {
         const tMonth = task.targetMonth || (task.deadline ? String(task.deadline).slice(0, 7) : "");
         if (tMonth !== selectedMonth) return false;
         if (picFilter !== "all" && String(task.assigneeId) !== String(picFilter)) return false;
-        if (accFilter !== "all" && (task.targetStatus || "Disetujui") !== accFilter) return false;
         return true;
       })
       .sort((a, b) => new Date(a.deadline || "2999-12-31") - new Date(b.deadline || "2999-12-31"));
-  }, [tasks, selectedMonth, picFilter, accFilter]);
+  }, [tasks, selectedMonth, picFilter]);
 
   const calendarCells = useMemo(() => getCalendarDays(selectedMonth), [selectedMonth]);
   const lastDayInfo = useMemo(() => getLastDayOfMonth(selectedMonth), [selectedMonth]);
@@ -175,18 +170,17 @@ export default function TargetCalendar() {
   }, [monthTasks]);
 
   const stats = useMemo(() => {
-    const waiting = monthTasks.filter((t) => t.targetStatus === "Menunggu ACC Owner").length;
-    const approved = monthTasks.filter((t) => (t.targetStatus || "Disetujui") === "Disetujui").length;
-    const evaluated = monthTasks.filter((t) => t.targetStatus === "Perlu Evaluasi").length;
+    const today = monthTasks.filter((t) => String(t.deadline || "").slice(0, 10) === todayKey).length;
+    const completed = monthTasks.filter((t) => isTaskCompleted(t)).length;
     const overdue = monthTasks.filter((t) => getDeadlineMeta(t).severity === "overdue").length;
-    return { total: monthTasks.length, waiting, approved, issue: evaluated + overdue };
-  }, [monthTasks]);
+    return { total: monthTasks.length, today, completed, overdue };
+  }, [monthTasks, todayKey]);
 
   if (!hasAccess) {
     return (
-      <Page title="Tanggalan & Target Bulanan" subtitle="Workspace target bulanan & kalender kerja.">
+      <Page title="Tanggalan & Laporan Harian" subtitle="Catatan laporan harian & kalender kerja.">
         <div className="surface-panel p-6 text-sm text-slate-600">
-          Fitur Tanggalan & Target Bulanan saat ini hanya diaktifkan untuk akun yang terdaftar (Pak Wildan, Tegar, Nayla, Ayu, dan Tim Desain Grafis).
+          Fitur Tanggalan & Laporan Harian saat ini hanya diaktifkan untuk akun yang terdaftar (Pak Wildan, Tegar, Nayla, Ayu, dan Tim Desain Grafis).
         </div>
       </Page>
     );
@@ -202,170 +196,7 @@ export default function TargetCalendar() {
     if (user?.role === "Kepala Divisi" && (user.divisionId === "all" || task.divisionId === user.divisionId)) {
       return true;
     }
-    return (
-      String(task.assigneeId) === String(user?.employeeId) &&
-      task.isSelfAssigned &&
-      task.targetStatus !== "Disetujui"
-    );
-  }
-
-  async function approveTarget(task) {
-    if (!isOwner || !isSupabaseConfigured || busy) return;
-    setNotice("");
-    const now = new Date().toISOString();
-    const nextHistory = [...(task.history || []), `${user?.name || "Owner"} menyetujui (ACC) target kerja`];
-
-    // Optimistic update for instant UI response
-    patchData((prev) => ({
-      ...prev,
-      tasks: prev.tasks.map((item) =>
-        item.id === task.id
-          ? {
-              ...item,
-              targetStatus: "Disetujui",
-              ownerEvalNote: "",
-              targetReviewedAt: now,
-              targetReviewedBy: user?.name || "Owner",
-              history: nextHistory,
-            }
-          : item
-      ),
-    }));
-    setNotice(`Target "${task.title}" berhasil di-ACC.`);
-
-    const { error: updateError } = await supabase
-      .from("tasks")
-      .update({
-        target_status: "Disetujui",
-        owner_eval_note: "",
-        target_reviewed_at: now,
-        target_reviewed_by: user?.name || "Owner",
-        history: nextHistory,
-      })
-      .eq("id", task.id);
-
-    if (updateError) {
-      setNotice(updateError.message);
-      reload(["tasks"]);
-      return;
-    }
-
-    logActivity({
-      actor: user?.name || "Owner",
-      divisionId: task.divisionId || "all",
-      action: `ACC target "${task.title}" milik ${employeeName(task.assigneeId)}`,
-      severity: "success",
-    });
-    reload(["tasks"]);
-  }
-
-  async function approveAllWaiting() {
-    if (!isOwner || !isSupabaseConfigured || busy) return;
-    const pending = monthTasks.filter((t) => t.targetStatus === "Menunggu ACC Owner");
-    if (!pending.length) return;
-    setNotice("");
-    const now = new Date().toISOString();
-    const ids = pending.map((t) => t.id);
-    const idSet = new Set(ids);
-
-    patchData((prev) => ({
-      ...prev,
-      tasks: prev.tasks.map((item) =>
-        idSet.has(item.id)
-          ? {
-              ...item,
-              targetStatus: "Disetujui",
-              ownerEvalNote: "",
-              targetReviewedAt: now,
-              targetReviewedBy: user?.name || "Owner",
-            }
-          : item
-      ),
-    }));
-    setNotice(`${pending.length} target berhasil di-ACC.`);
-
-    const { error: bulkError } = await supabase
-      .from("tasks")
-      .update({
-        target_status: "Disetujui",
-        owner_eval_note: "",
-        target_reviewed_at: now,
-        target_reviewed_by: user?.name || "Owner",
-      })
-      .in("id", ids);
-
-    if (bulkError) {
-      setNotice(bulkError.message);
-      reload(["tasks"]);
-      return;
-    }
-
-    logActivity({
-      actor: user?.name || "Owner",
-      divisionId: "all",
-      action: `ACC massal ${pending.length} target bulan ${formatMonthLabel(selectedMonth)}`,
-      severity: "success",
-    });
-    reload(["tasks"]);
-  }
-
-  async function submitEvaluation(event) {
-    event.preventDefault();
-    if (!isOwner || !evaluatingTask || !evalNote.trim()) {
-      setNotice("Isi catatan evaluasi / peringatan untuk tim.");
-      return;
-    }
-    const targetTask = evaluatingTask;
-    const trimmedNote = evalNote.trim();
-    const now = new Date().toISOString();
-    const nextHistory = [
-      ...(targetTask.history || []),
-      `${user?.name || "Owner"} memberi evaluasi/peringatan target: ${trimmedNote}`,
-    ];
-
-    patchData((prev) => ({
-      ...prev,
-      tasks: prev.tasks.map((item) =>
-        item.id === targetTask.id
-          ? {
-              ...item,
-              targetStatus: "Perlu Evaluasi",
-              ownerEvalNote: trimmedNote,
-              targetReviewedAt: now,
-              targetReviewedBy: user?.name || "Owner",
-              history: nextHistory,
-            }
-          : item
-      ),
-    }));
-    setEvaluatingTask(null);
-    setEvalNote("");
-    setNotice("Catatan evaluasi / peringatan berhasil dikirim.");
-
-    const { error: evalError } = await supabase
-      .from("tasks")
-      .update({
-        target_status: "Perlu Evaluasi",
-        owner_eval_note: trimmedNote,
-        target_reviewed_at: now,
-        target_reviewed_by: user?.name || "Owner",
-        history: nextHistory,
-      })
-      .eq("id", targetTask.id);
-
-    if (evalError) {
-      setNotice(evalError.message);
-      reload(["tasks"]);
-      return;
-    }
-
-    logActivity({
-      actor: user?.name || "Owner",
-      divisionId: targetTask.divisionId || "all",
-      action: `memberi evaluasi target "${targetTask.title}" - ${trimmedNote}`,
-      severity: "warning",
-    });
-    reload(["tasks"]);
+    return String(task.assigneeId) === String(user?.employeeId) && task.isSelfAssigned;
   }
 
   async function deleteTarget() {
@@ -379,7 +210,7 @@ export default function TargetCalendar() {
       tasks: prev.tasks.filter((item) => item.id !== targetTask.id),
     }));
     setDeletingTask(null);
-    setNotice("Agenda target berhasil dihapus.");
+    setNotice("Laporan harian berhasil dihapus.");
 
     const { error: delError } = await supabase.from("tasks").delete().eq("id", targetTask.id);
     if (delError) {
@@ -391,7 +222,7 @@ export default function TargetCalendar() {
     logActivity({
       actor: user?.name || "User",
       divisionId: targetTask.divisionId || "all",
-      action: `menghapus agenda/target "${targetTask.title}"`,
+      action: `menghapus laporan harian "${targetTask.title}"`,
       severity: "warning",
     });
   }
@@ -469,8 +300,8 @@ export default function TargetCalendar() {
 
   return (
     <Page
-      title="Tanggalan & Target Bulanan"
-      subtitle="Rencana jobdesk tanggal 1–30, notulen kerja mandiri, ACC Owner, dan penguatan peringatan deadline."
+      title="Tanggalan & Laporan Harian"
+      subtitle="Catatan laporan harian, aktivitas tim, dan goals akhir bulan — langsung tersimpan tanpa perlu persetujuan Owner."
       action={
         <div className={`grid w-full gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center ${canEditAllowlist ? "grid-cols-2" : "grid-cols-1"}`}>
           {canEditAllowlist && (
@@ -485,11 +316,11 @@ export default function TargetCalendar() {
           )}
           <button
             type="button"
-            onClick={() => setCreatingDate(`${selectedMonth}-01`)}
+            onClick={() => setCreatingDate(todayKey.startsWith(selectedMonth) ? todayKey : `${selectedMonth}-01`)}
             className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[var(--accent-hover)] sm:px-4 sm:py-2"
           >
             <Plus size={15} className="shrink-0" />
-            <span className="truncate">Tambah Target</span>
+            <span className="truncate">Tambah Laporan</span>
           </button>
         </div>
       }
@@ -498,10 +329,6 @@ export default function TargetCalendar() {
         user={user}
         onOpenNextMonth={() => {
           setSelectedMonth(nextMonthKey);
-          setViewMode("list");
-        }}
-        onOpenPendingAcc={() => {
-          setAccFilter("Menunggu ACC Owner");
           setViewMode("list");
         }}
       />
@@ -515,10 +342,10 @@ export default function TargetCalendar() {
       )}
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-4">
-        <StatCard title="Target Bulan Ini" value={stats.total} icon={CalendarIcon} tone="blue" compact />
-        <StatCard title="Menunggu ACC Owner" value={stats.waiting} icon={ClipboardList} tone="amber" compact />
-        <StatCard title="Disetujui Owner" value={stats.approved} icon={ShieldCheck} tone="green" compact />
-        <StatCard title="Evaluasi / Terlambat" value={stats.issue} icon={AlertTriangle} tone="red" compact />
+        <StatCard title="Laporan Bulan Ini" value={stats.total} icon={CalendarIcon} tone="blue" compact />
+        <StatCard title="Laporan Hari Ini" value={stats.today} icon={ClipboardList} tone="amber" compact />
+        <StatCard title="Selesai" value={stats.completed} icon={ShieldCheck} tone="green" compact />
+        <StatCard title="Terlambat" value={stats.overdue} icon={AlertTriangle} tone="red" compact />
       </div>
 
       {/* Month Navigator & Filter Bar */}
@@ -610,7 +437,7 @@ export default function TargetCalendar() {
         </div>
 
         <div className="flex flex-col gap-2.5 border-t border-slate-100 pt-3 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          <div className="flex flex-wrap items-center gap-2">
             <select
               className="form-control h-9 w-full py-1 text-xs sm:w-auto"
               value={picFilter}
@@ -623,32 +450,7 @@ export default function TargetCalendar() {
                 </option>
               ))}
             </select>
-
-            <select
-              className="form-control h-9 w-full py-1 text-xs sm:w-auto"
-              value={accFilter}
-              onChange={(e) => setAccFilter(e.target.value)}
-            >
-              <option value="all">Semua Status ACC</option>
-              {TARGET_STATUS_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
           </div>
-
-          {isOwner && stats.waiting > 0 && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={approveAllWaiting}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-60 sm:w-auto"
-            >
-              <CheckCheck size={15} />
-              ACC Semua Menunggu ({stats.waiting})
-            </button>
-          )}
         </div>
       </div>
 
@@ -806,16 +608,9 @@ export default function TargetCalendar() {
                         <div
                           key={task.id}
                           className={`flex items-center gap-1 truncate rounded-md border px-1.5 py-1 text-[11px] font-medium ${chipClass}`}
-                          title={`${task.title} — ${employeeName(task.assigneeId)} (${task.targetStatus} • ${meta.label})`}
+                          title={`${task.title} — ${employeeName(task.assigneeId)} (${meta.label})`}
                         >
                           <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotClass}`} />
-                          <span className="shrink-0 font-bold">
-                            {task.targetStatus === "Disetujui"
-                              ? "✓"
-                              : task.targetStatus === "Perlu Evaluasi"
-                                ? "!"
-                                : "⏳"}
-                          </span>
                           <span className="truncate">{task.title}</span>
                         </div>
                       );
@@ -1008,7 +803,6 @@ export default function TargetCalendar() {
                         <span className={`h-2 w-2 rounded-full ${picStyle.dot}`} />
                         {employeeName(task.assigneeId)}
                       </span>
-                      <Badge>{task.targetStatus || "Disetujui"}</Badge>
                       <Badge>{task.status}</Badge>
                       <span
                         className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
@@ -1023,51 +817,19 @@ export default function TargetCalendar() {
                       <h3 className="text-base font-semibold text-slate-900">{task.title}</h3>
                       <p className="mt-0.5 text-xs text-slate-500">
                         PIC: <strong className="text-slate-700">{employeeName(task.assigneeId)}</strong> •{" "}
-                        {divisionName(task.divisionId)} • Target: <strong className="text-slate-700">{task.target}</strong>
+                        {divisionName(task.divisionId)} • Hasil/Output: <strong className="text-slate-700">{task.target}</strong>
                       </p>
                     </div>
 
                     {task.workNotes && (
                       <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-slate-700">
-                        <span className="font-semibold text-slate-900">Notulen Kerja: </span>
+                        <span className="font-semibold text-slate-900">Catatan / Notulen: </span>
                         {task.workNotes}
-                      </div>
-                    )}
-
-                    {task.targetStatus === "Perlu Evaluasi" && task.ownerEvalNote && (
-                      <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs leading-relaxed text-amber-900">
-                        <span className="font-semibold">Evaluasi / Peringatan Owner: </span>
-                        {task.ownerEvalNote}
                       </div>
                     )}
                   </div>
 
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    {isOwner && task.targetStatus !== "Disetujui" && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => approveTarget(task)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
-                      >
-                        <Check size={14} />
-                        ACC Target
-                      </button>
-                    )}
-                    {isOwner && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => {
-                          setEvaluatingTask(task);
-                          setEvalNote(task.ownerEvalNote || "");
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
-                      >
-                        <ShieldAlert size={14} />
-                        Evaluasi / Peringatan
-                      </button>
-                    )}
                     {canEditTask(task) && (
                       <button
                         type="button"
@@ -1197,46 +959,18 @@ export default function TargetCalendar() {
                       <p className="text-sm font-semibold text-slate-900">{task.title}</p>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Badge>{task.targetStatus || "Disetujui"}</Badge>
                       <Badge>{meta.shortLabel}</Badge>
                     </div>
                   </div>
                   <p className="mt-1 text-xs text-slate-500">
-                    PIC: {employeeName(task.assigneeId)} • Output: {task.target}
+                    PIC: {employeeName(task.assigneeId)} • Hasil/Output: {task.target}
                   </p>
                   {task.workNotes && (
                     <p className="mt-2 rounded-lg bg-slate-50 p-2 text-xs text-slate-700">
-                      <strong>Notulen Kerja:</strong> {task.workNotes}
-                    </p>
-                  )}
-                  {task.ownerEvalNote && (
-                    <p className="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">
-                      <strong>Evaluasi Owner:</strong> {task.ownerEvalNote}
+                      <strong>Catatan / Notulen:</strong> {task.workNotes}
                     </p>
                   )}
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {isOwner && task.targetStatus !== "Disetujui" && (
-                      <button
-                        type="button"
-                        onClick={() => approveTarget(task)}
-                        className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white"
-                      >
-                        ACC Target
-                      </button>
-                    )}
-                    {isOwner && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedDate(null);
-                          setEvaluatingTask(task);
-                          setEvalNote(task.ownerEvalNote || "");
-                        }}
-                        className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800"
-                      >
-                        Evaluasi / Peringatan
-                      </button>
-                    )}
                     {canEditTask(task) && (
                       <button
                         type="button"
@@ -1276,10 +1010,10 @@ export default function TargetCalendar() {
         </div>
       </Modal>
 
-      {/* Modal: Tambah Target */}
+      {/* Modal: Tambah Laporan Harian */}
       <Modal
         open={Boolean(creatingDate)}
-        title="Tambah Target & Notulen Kerja"
+        title="Tambah Laporan Harian"
         size="lg"
         onClose={() => setCreatingDate(null)}
       >
@@ -1300,10 +1034,10 @@ export default function TargetCalendar() {
         )}
       </Modal>
 
-      {/* Modal: Edit Target / Notulen */}
+      {/* Modal: Edit Laporan Harian */}
       <Modal
         open={Boolean(editingTask)}
-        title="Edit Target & Notulen Kerja"
+        title="Edit Laporan Harian"
         size="lg"
         onClose={() => setEditingTask(null)}
       >
@@ -1323,60 +1057,16 @@ export default function TargetCalendar() {
         )}
       </Modal>
 
-      {/* Modal: Evaluasi / Peringatan Owner */}
-      <Modal
-        open={Boolean(evaluatingTask)}
-        title="Evaluasi / Peringatan Target"
-        onClose={() => !busy && setEvaluatingTask(null)}
-      >
-        {evaluatingTask && (
-          <form className="form-grid" onSubmit={submitEvaluation}>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
-              <p className="font-semibold text-slate-900">{evaluatingTask.title}</p>
-              <p className="mt-1 text-slate-500">
-                PIC: {employeeName(evaluatingTask.assigneeId)} • Deadline: {formatShortDate(evaluatingTask.deadline)}
-              </p>
-            </div>
-            <label className="form-field">
-              <span className="form-label">Catatan Evaluasi / Peringatan Pak Wildan</span>
-              <textarea
-                rows={4}
-                className="form-control"
-                placeholder="Contoh: Target output masih terlalu sedikit untuk 1 minggu, tolong pecah per tanggal atau perjelas deliverable-nya."
-                value={evalNote}
-                onChange={(e) => setEvalNote(e.target.value)}
-              />
-            </label>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setEvaluatingTask(null)}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700"
-              >
-                Batal
-              </button>
-              <button
-                disabled={busy}
-                className="rounded-lg bg-amber-600 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-60"
-              >
-                {busy ? "Mengirim..." : "Kirim Evaluasi"}
-              </button>
-            </div>
-          </form>
-        )}
-      </Modal>
-
-      {/* Modal: Hapus Target */}
+      {/* Modal: Hapus Laporan Harian */}
       <Modal
         open={Boolean(deletingTask)}
-        title="Hapus Target Kerja"
+        title="Hapus Laporan Harian"
         onClose={() => !busy && setDeletingTask(null)}
       >
         {deletingTask && (
           <div>
             <p className="text-sm text-slate-600">
-              Target <strong className="text-slate-900">{deletingTask.title}</strong> akan dihapus permanen.
+              Laporan <strong className="text-slate-900">{deletingTask.title}</strong> akan dihapus permanen.
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button

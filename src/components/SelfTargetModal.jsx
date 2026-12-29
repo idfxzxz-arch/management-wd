@@ -17,7 +17,6 @@ export default function SelfTargetModal({
   const initialDate = task?.deadline || defaultDate || toLocalDateKey(new Date());
   const initialMonth = task?.targetMonth || defaultMonth || monthKeyFromDate(initialDate);
   const isEditing = Boolean(task?.id);
-  const isApprovedLocked = isEditing && task.targetStatus === "Disetujui" && !isOwner;
 
   const selectableEmployees = (employees || []).filter(
     (emp) => emp.status === "Aktif" && allowedEmails.includes(String(emp.email || "").toLowerCase())
@@ -49,8 +48,8 @@ export default function SelfTargetModal({
       return;
     }
 
-    if (!isApprovedLocked && (!form.title.trim() || !form.target.trim() || !form.deadline)) {
-      setMessage("Judul jobdesk, target output, dan tanggal deadline wajib diisi.");
+    if (!form.title.trim() || !form.target.trim() || !form.deadline) {
+      setMessage("Judul laporan, hasil/output, dan tanggal wajib diisi.");
       return;
     }
 
@@ -68,33 +67,20 @@ export default function SelfTargetModal({
     const actorName = user?.name || "User";
 
     if (isEditing) {
-      const updatePayload = isApprovedLocked
-        ? {
-            work_notes: form.workNotes.trim(),
-            history: [
-              ...(task.history || []),
-              `${actorName} memperbarui notulen kerja`,
-            ],
-          }
-        : {
-            title: form.title.trim(),
-            description: form.description.trim() || form.target.trim(),
-            target: form.target.trim(),
-            priority: form.priority,
-            start_date: form.startDate || form.deadline,
-            deadline: form.deadline,
-            target_month: computedMonth,
-            work_notes: form.workNotes.trim(),
-            ...(isOwner
-              ? {}
-              : {
-                  target_status: "Menunggu ACC Owner",
-                }),
-            history: [
-              ...(task.history || []),
-              `${actorName} memperbarui target/notulen kerja${task.targetStatus === "Perlu Evaluasi" && !isOwner ? " (diajukan ulang untuk ACC Owner)" : ""}`,
-            ],
-          };
+      const updatePayload = {
+        title: form.title.trim(),
+        description: form.description.trim() || form.target.trim(),
+        target: form.target.trim(),
+        priority: form.priority,
+        start_date: form.startDate || form.deadline,
+        deadline: form.deadline,
+        target_month: computedMonth,
+        work_notes: form.workNotes.trim(),
+        history: [
+          ...(task.history || []),
+          `${actorName} memperbarui laporan harian`,
+        ],
+      };
 
       const { error } = await supabase.from("tasks").update(updatePayload).eq("id", task.id);
       if (error) {
@@ -106,12 +92,12 @@ export default function SelfTargetModal({
       logActivity({
         actor: actorName,
         divisionId: task.divisionId || user?.divisionId || "all",
-        action: `memperbarui target & notulen "${isApprovedLocked ? task.title : form.title.trim()}"`,
+        action: `memperbarui laporan harian "${form.title.trim()}"`,
         severity: "info",
       });
 
       setSaving(false);
-      onSaved("Target & notulen kerja berhasil diperbarui.");
+      onSaved("Laporan harian berhasil diperbarui.");
       return;
     }
 
@@ -135,14 +121,14 @@ export default function SelfTargetModal({
       work_notes: form.workNotes.trim(),
       status: "Belum Mulai",
       approval: "Draft",
-      target_status: isOwner ? "Disetujui" : "Menunggu ACC Owner",
-      target_reviewed_at: isOwner ? new Date().toISOString() : null,
-      target_reviewed_by: isOwner ? actorName : null,
+      target_status: "Disetujui",
+      target_reviewed_at: null,
+      target_reviewed_by: null,
       is_self_assigned: !isOwner || String(targetEmployee.id) === String(user?.employeeId),
       progress: 0,
       note: form.workNotes.trim(),
       history: [
-        `${actorName} menambahkan target ${computedMonth} (deadline ${form.deadline})`,
+        `${actorName} menambahkan laporan harian tanggal ${form.deadline}`,
       ],
     };
 
@@ -156,16 +142,12 @@ export default function SelfTargetModal({
     logActivity({
       actor: actorName,
       divisionId: assignedDivision,
-      action: `menambahkan target mandiri "${form.title.trim()}" (${computedMonth})`,
+      action: `menambahkan laporan harian "${form.title.trim()}" (${form.deadline})`,
       severity: "info",
     });
 
     setSaving(false);
-    onSaved(
-      isOwner
-        ? "Target baru berhasil ditambahkan dan langsung berstatus Disetujui."
-        : "Target baru berhasil disimpan dan menunggu ACC Owner."
-    );
+    onSaved("Laporan harian berhasil disimpan.");
   }
 
   return (
@@ -176,22 +158,9 @@ export default function SelfTargetModal({
         </div>
       )}
 
-      {isApprovedLocked && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-800">
-          Target ini sudah <strong>Disetujui Owner</strong>, sehingga judul, target utama, dan deadline terkunci.
-          Anda tetap dapat mengedit <strong>Notulen Kerja</strong> kapan saja atau membuat target baru untuk tambahan kerja.
-        </div>
-      )}
-
-      {task?.targetStatus === "Perlu Evaluasi" && task?.ownerEvalNote && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs leading-relaxed text-amber-900">
-          <strong>Evaluasi / Peringatan Pak Wildan:</strong> {task.ownerEvalNote}
-        </div>
-      )}
-
       {isOwner && !isEditing && selectableEmployees.length > 0 && (
         <label className="form-field">
-          <span className="form-label">PIC / Penerima Target</span>
+          <span className="form-label">PIC / Anggota</span>
           <select
             className="form-control"
             value={form.assigneeId}
@@ -207,23 +176,21 @@ export default function SelfTargetModal({
       )}
 
       <label className="form-field">
-        <span className="form-label">Judul Jobdesk / Target</span>
+        <span className="form-label">Judul Laporan Harian / Aktivitas</span>
         <input
           className="form-control"
           placeholder="Contoh: Desain Feed Instagram Promo Desember"
           value={form.title}
-          disabled={isApprovedLocked}
           onChange={(e) => updateField("title", e.target.value)}
         />
       </label>
 
       <label className="form-field">
-        <span className="form-label">Target Output (Mingguan / Bulanan)</span>
+        <span className="form-label">Hasil / Output Pekerjaan</span>
         <input
           className="form-control"
-          placeholder="Contoh: 12 desain feed + 4 reels siap tayang"
+          placeholder="Contoh: 3 desain feed + 1 reels selesai"
           value={form.target}
-          disabled={isApprovedLocked}
           onChange={(e) => updateField("target", e.target.value)}
         />
       </label>
@@ -235,17 +202,15 @@ export default function SelfTargetModal({
             type="date"
             className="form-control"
             value={form.startDate}
-            disabled={isApprovedLocked}
             onChange={(e) => updateField("startDate", e.target.value)}
           />
         </label>
         <label className="form-field">
-          <span className="form-label">Tanggal Deadline</span>
+          <span className="form-label">Tanggal Laporan</span>
           <input
             type="date"
             className="form-control"
             value={form.deadline}
-            disabled={isApprovedLocked}
             onChange={(e) => updateField("deadline", e.target.value)}
           />
         </label>
@@ -254,7 +219,6 @@ export default function SelfTargetModal({
           <select
             className="form-control"
             value={form.priority}
-            disabled={isApprovedLocked}
             onChange={(e) => updateField("priority", e.target.value)}
           >
             <option>Tinggi</option>
@@ -269,19 +233,18 @@ export default function SelfTargetModal({
         <textarea
           rows={2}
           className="form-control"
-          placeholder="Rincian aktivitas / deliverable yang dikerjakan"
+          placeholder="Rincian aktivitas / pekerjaan yang dikerjakan hari ini"
           value={form.description}
-          disabled={isApprovedLocked}
           onChange={(e) => updateField("description", e.target.value)}
         />
       </label>
 
       <label className="form-field">
-        <span className="form-label">Notulen Kerja / Catatan Tambahan (Bisa diedit sendiri)</span>
+        <span className="form-label">Catatan Tambahan / Notulen Kerja</span>
         <textarea
           rows={3}
           className="form-control"
-          placeholder="Catat progres harian, revisi brief, atau tambahan poin kerja..."
+          placeholder="Catat kendala, revisi, link hasil, atau poin tambahan..."
           value={form.workNotes}
           onChange={(e) => updateField("workNotes", e.target.value)}
         />
@@ -298,7 +261,7 @@ export default function SelfTargetModal({
           </button>
         )}
         <button disabled={saving} className="primary-action">
-          {saving ? "Menyimpan..." : isEditing ? "Simpan Perubahan" : "Simpan Target"}
+          {saving ? "Menyimpan..." : isEditing ? "Simpan Perubahan" : "Simpan Laporan"}
         </button>
       </div>
     </form>

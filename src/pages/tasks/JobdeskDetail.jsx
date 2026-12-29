@@ -42,14 +42,7 @@ export default function JobdeskDetail() {
             <Info label="Prioritas" value={<Badge>{task.priority}</Badge>} />
             <Info label="Status" value={<Badge>{task.status === "Menunggu Review" ? "Menunggu ACC" : task.status}</Badge>} />
             <Info label="Status Pengumpulan" value={<Badge>{submissionRow?.status === "Menunggu Review" ? "Menunggu ACC" : (submissionRow?.status || task.approval)}</Badge>} />
-            {hasWorkspace && <Info label="ACC Target Owner" value={<Badge>{task.targetStatus || "Disetujui"}</Badge>} />}
           </div>
-          {hasWorkspace && task.ownerEvalNote && (
-            <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-              <p className="text-xs font-bold uppercase text-amber-700">Evaluasi / Peringatan Owner</p>
-              <p className="mt-1">{task.ownerEvalNote}</p>
-            </div>
-          )}
           {hasWorkspace && task.workNotes && (
             <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
               <p className="text-xs font-bold uppercase text-slate-500">Notulen Kerja</p>

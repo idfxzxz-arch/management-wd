@@ -22,7 +22,7 @@ import { logout } from "../utils/auth";
 import { divisionName } from "../utils/helpers";
 import { useAppData } from "../data/AppDataProvider";
 import { useColorMode } from "../utils/colorMode";
-import { getUserAlerts, hasTargetWorkspaceAccess, isTargetOwner } from "../utils/targetAccess";
+import { getUserAlerts, hasTargetWorkspaceAccess } from "../utils/targetAccess";
 
 const roleBadgeColors = {
   Owner: "bg-purple-50 text-purple-700 border-purple-200",
@@ -212,17 +212,12 @@ export default function Navbar({ user, onMenu }) {
                     onClick={() => setNotifyOpen(false)}
                     className="block rounded-xl border border-rose-200 bg-rose-50/80 p-3 text-rose-900 transition hover:bg-rose-100/70 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-100"
                   >
-                    <p className="text-xs font-semibold">Peringatan Target & Deadline ({urgentAlertCount})</p>
+                    <p className="text-xs font-semibold">Peringatan Laporan & Deadline ({urgentAlertCount})</p>
                     <p className="mt-1 text-[11px] leading-relaxed opacity-90">
                       {targetAlerts.overdue.length > 0 && `${targetAlerts.overdue.length} terlambat`}
                       {targetAlerts.overdue.length > 0 && targetAlerts.dueToday.length > 0 ? " • " : ""}
                       {targetAlerts.dueToday.length > 0 && `${targetAlerts.dueToday.length} hari ini`}
                       {targetAlerts.dueTomorrow.length > 0 ? ` • ${targetAlerts.dueTomorrow.length} besok` : ""}
-                      {isTargetOwner(user) && targetAlerts.waitingOwnerAcc.length > 0
-                        ? ` • ${targetAlerts.waitingOwnerAcc.length} menunggu ACC`
-                        : targetAlerts.needsEvaluation.length > 0
-                          ? ` • ${targetAlerts.needsEvaluation.length} evaluasi Owner`
-                          : ""}
                     </p>
                   </Link>
                 )}
