@@ -148,7 +148,7 @@ export function formatShortDate(dateStr) {
   if (!dateStr) return "-";
   const date = new Date(`${String(dateStr).slice(0, 10)}T00:00:00`);
   if (Number.isNaN(date.getTime())) return dateStr;
-  return new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric" }).format(date);
+  return new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "2-digit", month: "short", year: "numeric" }).format(date);
 }
 
 export function getLastDayOfMonth(monthKey) {

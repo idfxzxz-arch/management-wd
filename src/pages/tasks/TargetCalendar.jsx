@@ -49,7 +49,15 @@ import {
   toLocalDateKey,
 } from "../../utils/targetAccess";
 
-const WEEK_DAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+const WEEK_DAYS = [
+  { full: "Senin", short: "Sen" },
+  { full: "Selasa", short: "Sel" },
+  { full: "Rabu", short: "Rab" },
+  { full: "Kamis", short: "Kam" },
+  { full: "Jumat", short: "Jum" },
+  { full: "Sabtu", short: "Sab" },
+  { full: "Minggu", short: "Min" },
+];
 
 const chipToneClasses = {
   rose: "border-rose-200 bg-rose-50/90 text-rose-800 dark:border-rose-500/30 dark:bg-rose-950/50 dark:text-rose-200",
@@ -484,9 +492,19 @@ export default function TargetCalendar() {
             </span>
           </div>
 
-          <div className="grid grid-cols-7 gap-1 pb-2 text-center text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:gap-2 sm:text-xs">
-            {WEEK_DAYS.map((day) => (
-              <div key={day}>{day}</div>
+          <div className="grid grid-cols-7 gap-1 pb-2 text-center text-[10px] font-semibold uppercase tracking-wider sm:gap-2 sm:text-xs">
+            {WEEK_DAYS.map((day, idx) => (
+              <div
+                key={day.full}
+                className={`rounded-lg py-1.5 sm:py-2 ${
+                  idx === 6
+                    ? "bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-300"
+                    : "bg-slate-50 text-slate-600 dark:bg-slate-800/70 dark:text-slate-300"
+                }`}
+              >
+                <span className="sm:hidden">{day.short}</span>
+                <span className="hidden sm:inline">{day.full}</span>
+              </div>
             ))}
           </div>
 
